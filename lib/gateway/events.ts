@@ -25,6 +25,14 @@ import type Base from "../structures/Base";
 import type User from "../structures/User";
 import type * as Types from "../types/namespaced";
 
+/**
+ * The message cache of the channel a message event names. Message events read the channel as textable, but a cached
+ * channel can be of a type without a message cache (a category, a forum, or a type this version does not know yet).
+ */
+function cachedMessages<T extends Types.Channels.AnyTextableChannel>(channel: T | undefined): T["messages"] | undefined {
+    return channel !== undefined && "messages" in channel ? channel.messages : undefined;
+}
+
 export async function APPLICATION_COMMAND_PERMISSIONS_UPDATE(data: DispatchEventMap["APPLICATION_COMMAND_PERMISSIONS_UPDATE"], shard: Shard): Promise<void> {
     shard.client.emit("applicationCommandPermissionsUpdate", shard.client.guilds.get(data.guild_id) ?? { id: data.guild_id }, {
         application: data.application_id === shard.client.application.id ? shard.client.application : undefined,
@@ -449,7 +457,7 @@ export async function INVITE_DELETE(data: DispatchEventMap["INVITE_DELETE"], sha
 
 export async function MESSAGE_CREATE(data: DispatchEventMap["MESSAGE_CREATE"], shard: Shard): Promise<void> {
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id);
-    const message = channel?.messages.update(data) ?? new Message(data, shard.client);
+    const message = cachedMessages(channel)?.update(data) ?? new Message(data, shard.client);
     if (channel) {
         channel.lastMessageID = message.id;
     }
@@ -458,9 +466,9 @@ export async function MESSAGE_CREATE(data: DispatchEventMap["MESSAGE_CREATE"], s
 
 export async function MESSAGE_DELETE(data: DispatchEventMap["MESSAGE_DELETE"], shard: Shard): Promise<void> {
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id);
-    const message = channel?.messages.get(data.id);
+    const message = cachedMessages(channel)?.get(data.id);
     if (channel) {
-        channel.messages.delete(data.id);
+        cachedMessages(channel)?.delete(data.id);
         if (channel.lastMessageID === data.id) {
             channel.lastMessageID = null;
         }
@@ -477,8 +485,8 @@ export async function MESSAGE_DELETE_BULK(data: DispatchEventMap["MESSAGE_DELETE
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id);
     const guild = data.guild_id ? shard.client.guilds.get(data.guild_id) : undefined;
     shard.client.emit("messageDeleteBulk", data.ids.map((id) => {
-        const message = channel?.messages.get(id);
-        channel?.messages.delete(id);
+        const message = cachedMessages(channel)?.get(id);
+        cachedMessages(channel)?.delete(id);
         return message ?? {
             channel: channel ?? { id: data.channel_id },
             channelID: data.channel_id,
@@ -493,7 +501,7 @@ export async function MESSAGE_POLL_VOTE_ADD(data: DispatchEventMap["MESSAGE_POLL
     const user = shard.client.users.get(data.user_id) ?? { id: data.user_id };
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id) ?? { id: data.channel_id };
     const guild = data.guild_id ? shard.client.guilds.get(data.guild_id) : undefined;
-    const message = (channel instanceof Channel ? channel.messages.get(data.message_id) : undefined) ?? { channel, channelID: channel.id, guild, guildID: guild?.id, id: data.message_id };
+    const message = (channel instanceof Channel ? cachedMessages(channel)?.get(data.message_id) : undefined) ?? { channel, channelID: channel.id, guild, guildID: guild?.id, id: data.message_id };
     let answer: Types.Channels.PollAnswer | { answerID: number } = { answerID: data.answer_id };
     if (message instanceof Message && message.poll !== undefined) {
         const pollAnswer = message.poll.answers.find(a => a.answerID === data.answer_id);
@@ -510,7 +518,7 @@ export async function MESSAGE_POLL_VOTE_REMOVE(data: DispatchEventMap["MESSAGE_P
     const user = shard.client.users.get(data.user_id) ?? { id: data.user_id };
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id) ?? { id: data.channel_id };
     const guild = data.guild_id ? shard.client.guilds.get(data.guild_id) : undefined;
-    const message = (channel instanceof Channel ? channel.messages.get(data.message_id) : undefined) ?? { channel, channelID: channel.id, guild, guildID: guild?.id, id: data.message_id };
+    const message = (channel instanceof Channel ? cachedMessages(channel)?.get(data.message_id) : undefined) ?? { channel, channelID: channel.id, guild, guildID: guild?.id, id: data.message_id };
     let answer: Types.Channels.PollAnswer | { answerID: number } = { answerID: data.answer_id };
     if (message instanceof Message && message.poll !== undefined) {
         const pollAnswer = message.poll.answers.find(a => a.answerID === data.answer_id);
@@ -526,7 +534,7 @@ export async function MESSAGE_POLL_VOTE_REMOVE(data: DispatchEventMap["MESSAGE_P
 export async function MESSAGE_REACTION_ADD(data: DispatchEventMap["MESSAGE_REACTION_ADD"], shard: Shard): Promise<void> {
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id);
     const guild = data.guild_id ? shard.client.guilds.get(data.guild_id) : undefined;
-    const message = channel?.messages.get(data.message_id);
+    const message = cachedMessages(channel)?.get(data.message_id);
     const reactor = data.member
         ? (data.guild_id ? shard.client.util.updateMember(data.guild_id, data.user_id, data.member) : shard.client.users.get(data.user_id) ?? { id: data.user_id })
         : shard.client.users.get(data.user_id) ?? { id: data.user_id };
@@ -576,7 +584,7 @@ export async function MESSAGE_REACTION_ADD(data: DispatchEventMap["MESSAGE_REACT
 
 export async function MESSAGE_REACTION_REMOVE(data: DispatchEventMap["MESSAGE_REACTION_REMOVE"], shard: Shard): Promise<void> {
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id);
-    const message = channel?.messages.get(data.message_id);
+    const message = cachedMessages(channel)?.get(data.message_id);
     const reactor = shard.client.users.get(data.user_id) ?? { id: data.user_id };
 
     if (message) {
@@ -617,7 +625,7 @@ export async function MESSAGE_REACTION_REMOVE(data: DispatchEventMap["MESSAGE_RE
 
 export async function MESSAGE_REACTION_REMOVE_ALL(data: DispatchEventMap["MESSAGE_REACTION_REMOVE_ALL"], shard: Shard): Promise<void> {
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id);
-    const message = channel?.messages.get(data.message_id);
+    const message = cachedMessages(channel)?.get(data.message_id);
 
     if (message) {
         message.reactions = [];
@@ -634,7 +642,7 @@ export async function MESSAGE_REACTION_REMOVE_ALL(data: DispatchEventMap["MESSAG
 
 export async function MESSAGE_REACTION_REMOVE_EMOJI(data: DispatchEventMap["MESSAGE_REACTION_REMOVE_EMOJI"], shard: Shard): Promise<void> {
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id);
-    const message = channel?.messages.get(data.message_id);
+    const message = cachedMessages(channel)?.get(data.message_id);
 
     if (message) {
         const index = message.reactions.findIndex(r => r.emoji.id === data.emoji.id && r.emoji.name === data.emoji.name);
@@ -654,12 +662,12 @@ export async function MESSAGE_REACTION_REMOVE_EMOJI(data: DispatchEventMap["MESS
 
 export async function MESSAGE_UPDATE(data: DispatchEventMap["MESSAGE_UPDATE"], shard: Shard): Promise<void> {
     const channel = shard.client.getChannel<Types.Channels.AnyTextableChannel>(data.channel_id);
-    const oldMessage = channel?.messages.get(data.id)?.toJSON() ?? null;
+    const oldMessage = cachedMessages(channel)?.get(data.id)?.toJSON() ?? null;
     if (!oldMessage && !data.author) {
         shard.client.emit("debug", `Got partial MESSAGE_UPDATE for uncached message ${data.id} for channel ${data.channel_id}, discarding..`);
         return;
     }
-    const message = channel?.messages.update(data) ?? new Message(data as Types.Channels.RawMessage, shard.client);
+    const message = cachedMessages(channel)?.update(data) ?? new Message(data as Types.Channels.RawMessage, shard.client);
     shard.client.emit("messageUpdate", message, oldMessage);
 }
 
