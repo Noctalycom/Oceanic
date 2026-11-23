@@ -32,7 +32,8 @@ export default abstract class Base {
     }
 
     static getDiscordEpoch(id: string): number {
-        return Number(BigInt(id) / 4194304n);
+        // Not every ID is a snowflake: an application's third-party SKUs carry store IDs such as "PPSA10990_00".
+        return /^\d+$/.test(id) ? Number(BigInt(id) / 4194304n) : Number.NaN;
     }
 
     get createdAt(): Date {
