@@ -307,6 +307,7 @@ export const GuildFeatures = [
     "PREVIOUSLY_DISCOVERABLE",
     "PRIVATE_THREADS",
     "PRODUCTS_AVAILABLE_FOR_PURCHASE",
+    "PRUNE_REQUIRES_ADMIN",
     "RAID_ALERTS_DISABLED",
     "RAID_ALERTS_ENABLED",
     "ROLE_ICONS",
@@ -848,8 +849,10 @@ export enum ChannelFlags {
     HIDE_MEDIA_DOWNLOAD_OPTIONS = 1 << 15,
     /** Group DM is used for guild join request interviews */
     IS_JOIN_REQUEST_INTERVIEW_CHANNEL = 1 << 16,
-    /** User does not have permission to view the channel */
+    /** @deprecated Use `CHANNEL_OBFUSCATED`. This will be removed in `1.17.0` */
     OBFUSCATED = 1 << 17,
+    /** Channel's metadata has been obfuscated because the current user cannot view it */
+    CHANNEL_OBFUSCATED = 1 << 17,
 
     /** Forum channel is the guild's moderator queue */
     IS_MODERATOR_REPORT_CHANNEL = 1 << 19,
@@ -1221,6 +1224,8 @@ export enum MessageActivityTypes {
     WATCH = 4,
     /** Join request activity invite. */
     JOIN_REQUEST = 5,
+    /** Stream request activity invite. */
+    STREAM_REQUEST = 6,
 }
 
 export enum InteractionTypes {
@@ -1337,6 +1342,8 @@ export enum AuditLogActionTypes {
     CHANNEL_OVERWRITE_UPDATE = 14,
     /** Permission overwrite was deleted from a channel */
     CHANNEL_OVERWRITE_DELETE = 15,
+    /** Channels were reordered */
+    CHANNEL_POSITION_UPDATE = 16,
 
     /** Member was removed from guild */
     MEMBER_KICK = 20,
@@ -1363,6 +1370,8 @@ export enum AuditLogActionTypes {
     ROLE_UPDATE = 31,
     /** Role was deleted */
     ROLE_DELETE = 32,
+    /** Roles were reordered */
+    ROLE_POSITION_UPDATE = 33,
 
     /** Guild invite was created */
     INVITE_CREATE = 40,
@@ -1625,6 +1634,13 @@ export enum Intents {
     /** Direct message poll vote events. */
     DIRECT_MESSAGE_POLLS = 1 << 25,
 }
+
+export enum GatewayCapabilities {
+    /** Receive channels the client can't view over the gateway, with their metadata obfuscated. */
+    CHANNEL_OBFUSCATION = 1 << 15,
+}
+
+export type GatewayCapabilityNames = keyof typeof GatewayCapabilities;
 
 export type IntentNames = keyof typeof Intents;
 export type PrivilegedIntentNames = "GUILD_MEMBERS" | "GUILD_PRESENCES" | "MESSAGE_CONTENT";
@@ -1909,10 +1925,16 @@ export enum AttachmentFlags {
     IS_REMIX = 1 << 2,
     /** Attachment is a spoiler */
     IS_SPOILER = 1 << 3,
-    /** Attachment was flagged as sensitive content */
+    /** @deprecated Use `CONTAINS_EXPLICIT_CONTENT`. This will be removed in `1.17.0` */
     CONTAINS_EXPLICIT_MEDIA = 1 << 4,
+    /** Attachment was flagged as explicit by Discord's content scanning */
+    CONTAINS_EXPLICIT_CONTENT = 1 << 4,
     /** Attachment is an animated image */
     IS_ANIMATED = 1 << 5,
+    /** Attachment was flagged as gore by Discord's content scanning */
+    CONTAINS_GORE_CONTENT = 1 << 6,
+    /** Attachment was flagged as self-harm by Discord's content scanning */
+    CONTAINS_SELF_HARM_CONTENT = 1 << 7,
 }
 
 export enum SKUTypes {
@@ -2194,13 +2216,34 @@ export const ApplicationEventWebhookEventTypes = [
 export type ApplicationEventWebhookEventType = typeof ApplicationEventWebhookEventTypes[number];
 
 export enum EmbedFlags {
-    /** Embed was flagged as sensitive content */
+    /** @deprecated Use `CONTAINS_EXPLICIT_CONTENT`. This will be removed in `1.17.0` */
     CONTAINS_EXPLICIT_MEDIA = 1 << 4,
+    /** Embed's media was flagged as explicit by Discord's content scanning */
+    CONTAINS_EXPLICIT_CONTENT = 1 << 4,
+    /** Embed is a fallback for a reply to an activity card */
     IS_CONTENT_INVENTORY_ENTRY = 1 << 5,
+    /** Embed's media was flagged as gore by Discord's content scanning */
+    CONTAINS_GORE_CONTENT = 1 << 6,
+    /** Embed's media was flagged as self-harm by Discord's content scanning */
+    CONTAINS_SELF_HARM_CONTENT = 1 << 7,
 }
 
 export enum EmbedMediaFlags {
     IS_ANIMATED = 1 << 5,
+}
+
+export enum UnfurledMediaItemFlags {
+    /** Media is an animated image */
+    IS_ANIMATED = 1 << 0,
+}
+
+export enum ContentScanMetadataFlags {
+    /** Media was flagged as explicit by Discord's content scanning */
+    IS_EXPLICIT_CONTENT = 1 << 0,
+    /** Media was flagged as gore by Discord's content scanning */
+    IS_GORE_CONTENT = 1 << 1,
+    /** Media was flagged as self-harm by Discord's content scanning */
+    IS_SELF_HARM_CONTENT = 1 << 2,
 }
 
 export enum SeparatorSpacingSize {
@@ -2400,16 +2443,18 @@ export enum JSONErrorCodes {
     UNKNOWN_BUILD = 10_030,
     UNKNOWN_LOBBY = 10_031,
     UNKNOWN_BRANCH = 10_032,
-    UNKNOWN_STORE_DIRECTORY_LAYOUT = 10_036,
-    UNKNOWN_REDISTRIBUTABLE = 10_037,
+    UNKNOWN_STORE_DIRECTORY_LAYOUT = 10_033,
+    UNKNOWN_REDISTRIBUTABLE = 10_036,
     UNKNOWN_GIFT_CODE = 10_038,
     UNKNOWN_STREAM = 10_049,
     UNKNOWN_PREMIUM_SERVER_SUBSCRIBE_COOLDOWN = 10_050,
     UNKNOWN_GUILD_TEMPLATE = 10_057,
     UNKNOWN_DISCOVERABLE_SERVER_CATEGORY = 10_059,
     UNKNOWN_STICKER = 10_060,
+    UNKNOWN_STICKER_PACK = 10_061,
     UNKNOWN_INTERACTION = 10_062,
     UNKNOWN_APPLICATION_COMMAND = 10_063,
+    UNKNOWN_VOICE_STATE = 10_065,
     UNKNOWN_APPLICATION_COMMAND_PERMISSIONS = 10_066,
     UNKNOWN_STAGE_INSTANCE = 10_067,
     UNKNOWN_GUILD_MEMBER_VERIFICATION_FORM = 10_068,
@@ -2418,6 +2463,8 @@ export enum JSONErrorCodes {
     UNKNOWN_GUILD_SCHEDULED_EVENT_USER = 10_071,
     UNKNOWN_TAG = 10_087,
     UNKNOWN_SOUND = 10_097,
+    UNKNOWN_INVITE_TARGET_USERS_JOB = 10_124,
+    UNKNOWN_INVITE_TARGET_USERS = 10_129,
     BOT_DISALLOWED = 20_001,
     BOTS_CANNOT_USE_THIS_ENDPOINT = 20_001,
     BOT_REQUIRED = 20_002,
@@ -2427,6 +2474,7 @@ export enum JSONErrorCodes {
     ACCOUNT_SCHEDULED_FOR_DELETION = 20_011,
     NOT_AUTHORIZED_FOR_APPLICATION = 20_012,
     ACCOUNT_DISABLED = 20_013,
+    PREMIUM_SUBSCRIPTION_REQUIRED = 20_015,
     SLOWMODE_RATE_LIMITED = 20_016,
     ACCOUNT_OWNER_ONLY = 20_018,
     CHANNEL_FOLLOWING_EDIT_RATE_LIMITED = 20_022,
@@ -2435,6 +2483,7 @@ export enum JSONErrorCodes {
     CHANNEL_WRITE_RATE_LIMIT = 20_028,
     GUILD_WRITE_RATE_LIMIT = 20_029,
     WORDS_NOT_ALLOWED = 20_031,
+    GUILD_PREMIUM_SUBSCRIPTION_LEVEL_TOO_LOW = 20_035,
     VANITY_URL_REQUIRED_FOR_PUBLISHED_GUILDS = 20_040,
     VANITY_URL_EMPLOYEE_ONLY_GUILD_DISABLED = 20_044,
     VANITY_URL_REQUIREMENTS_NOT_MET = 20_045,
@@ -2473,7 +2522,10 @@ export enum JSONErrorCodes {
     TOO_MANY_PREMIUM_EMOJIS = 30_056,
     TOO_MANY_GUILD_WEBHOOKS = 30_058,
     TOO_MANY_BLOCKED_USERS = 30_059,
+    TOO_MANY_CHANNEL_PERMISSION_OVERWRITES = 30_060,
+    GUILD_CHANNELS_TOO_LARGE = 30_061,
     TOO_MANY_PUBLISHED_PRODUCT_LISTINGS = 30_065,
+    TOO_MANY_INVITE_TARGET_USERS = 30_084,
     RESOURCE_RATE_LIMITED = 31_002,
     UNAUTHORIZED = 40_001,
     EMAIL_VERIFICATION_REQUIRED = 40_002,
@@ -2485,7 +2537,10 @@ export enum JSONErrorCodes {
     ENTITY_EMPTY = 40_006,
     FEATURE_TEMPORARILY_DISABLED = 40_006,
     USER_BANNED = 40_007,
+    ONLY_ONE_CHANNEL_PARENT_CAN_BE_MODIFIED_AT_A_TIME = 40_009,
     CONNECTION_REVOKED = 40_012,
+    ONLY_CONSUMABLE_SKUS_CAN_BE_CONSUMED = 40_018,
+    CAN_ONLY_DELETE_SANDBOX_ENTITLEMENTS = 40_019,
     DELETE_ACCOUNT_TRANSFER_TEAM_OWNERSHIP = 40_028,
     TARGET_USER_NOT_CONNECTED_TO_VOICE = 40_032,
     ALREADY_CROSSPOSTED = 40_033,
@@ -2500,6 +2555,9 @@ export enum JSONErrorCodes {
     USER_QUARANTINED = 40_068,
     INVITES_DISABLED = 40_069,
     ENTITLEMENT_ALREADY_GRANTED = 40_074,
+    TOO_MANY_INTERACTION_FOLLOWUP_MESSAGES = 40_094,
+    INVITE_TARGET_USERS_ALREADY_PROCESSING = 40_114,
+    INVITE_TARGET_USERS_FILE_NOT_PROCESSED = 40_115,
     CLOUDFLARE_BLOCKING_REQUEST = 40_333,
     INVALID_ACCESS = 50_001,
     MISSING_ACCESS = 50_001,
@@ -2534,7 +2592,7 @@ export enum JSONErrorCodes {
     BULK_DELETE_MESSAGE_TOO_OLD = 50_034,
     INVALID_FORM_BODY = 50_035,
     INVITE_ACCEPTED_TO_GUILD_NOT_CONTAINING_BOT = 50_036,
-    INVALID_ACTIVITY_ACTION = 500_039,
+    INVALID_ACTIVITY_ACTION = 50_039,
     INVALID_API_VERSION = 50_041,
     INVALID_FILE_ASSET_SIZE = 50_045,
     INVALID_FILE_ASSET = 50_046,
@@ -2542,6 +2600,7 @@ export enum JSONErrorCodes {
     INVALID_GIFT_REDEMPTION_OWNED = 50_051,
     INVALID_GIFT_SELF_REDEMPTION = 50_054,
     INVALID_GUILD = 50_055,
+    INVALID_SKU = 50_057,
     INVALID_REQUEST_ORIGIN = 50_067,
     INVALID_MESSAGE_TYPE = 50_068,
     PAYMENT_SOURCE_REQUIRED = 50_070,
@@ -2553,6 +2612,7 @@ export enum JSONErrorCodes {
     INVALID_THREAD_NOTIFICATION_SETTINGS = 50_084,
     BEFORE_EARLIER_THAN_THREAD_CREATION_DATE = 50_085,
     COMMUNITY_CHANNELS_MUST_BE_TEXT = 50_086,
+    GUILD_SCHEDULED_EVENT_ENTITY_TYPE_MISMATCH = 50_091,
     INVALID_COUNTRY_CODE = 50_095,
     INVALID_CANNOT_FRIEND_SELF = 50_096,
     INVALID_GIFT_REDEMPTION_FRAUD_REJECTED = 50_097,
@@ -2581,10 +2641,13 @@ export enum JSONErrorCodes {
     CANNOT_DELETE_GUILD_SUBSCRIPTION_INTEGRATION = 50_163,
     NEW_OWNER_INELIGIBLE_FOR_SERVER_SUBSCRIPTION = 50_164,
     INVALID_ACTIVITY_LAUNCH_AGE_GATED = 50_165,
+    CANNOT_SEND_VOICE_EFFECT_WHILE_MUTED_DEAFENED_OR_SUPPRESSED = 50_167,
     CANNOT_SEND_VOICE_MESSAGES_IN_CHANNEL = 50_173,
     USER_MUST_FIRST_BE_VERIFIED = 50_178,
     PROVIDED_FILE_HAS_INVALID_DURATION = 50_192,
     INVALID_SKU_ATTACHMENT_NO_ARCHIVES = 50_186,
+    INVITE_EXPIRED = 50_270,
+    INVALID_MESSAGE_SEND_USER_NO_MUTUAL_GUILDS = 50_278,
     NO_PERMISSION_TO_SEND_STICKER = 50_600,
     MFA_ENABLED = 60_001,
     MFA_DISABLED = 60_002,
@@ -2621,6 +2684,9 @@ export enum JSONErrorCodes {
     THREAD_IS_LOCKED = 160_005,
     TOO_MANY_THREADS = 160_006,
     TOO_MANY_ANNOUNCEMENT_THREADS = 160_007,
+    CANNOT_REFERENCE_WITHOUT_READ_MESSAGE_HISTORY = 160_009,
+    NSFW_CHANNEL_MESSAGE_REFERENCE_NOT_ALLOWED = 160_010,
+    CANNOT_FORWARD_MESSAGE_WITH_UNREADABLE_CONTENT = 160_014,
     INVALID_LOTTIE_JSON = 170_001,
     UPLOADED_LOTTIE_RASTERIZED = 170_002,
     STICKER_MAXIMUM_FRAMERATE_EXCEEDED = 170_003,
@@ -2649,6 +2715,7 @@ export enum JSONErrorCodes {
     CLYDE_UNSAFE_PERSONALITY = 310_003,
     USER_LIMITED_ACCESS_DEFAULT = 340_000,
     USER_FRIEND_REQUEST_LIMITED_ACCESS = 340_007,
+    USER_GUILD_JOIN_LIMITED_ACCESS = 340_015,
     USER_LIMITED_ACCESS_MAX = 349_999,
     CANNOT_ENABLE_ONBOARDING_REQUIREMENTS_NOT_MET = 350_000,
     CANNOT_ENABLE_ONBOARDING_BELOW_REQUIREMENTS = 350_001,

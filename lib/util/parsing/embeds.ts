@@ -1,7 +1,15 @@
+import { fromRaw as componentFromRaw } from "./message-components";
+
 import type * as Types from "../../types/namespaced";
 
 export function fromRaw(embed: Types.Channels.RawEmbed): Types.Channels.Embed {
     return {
+        audio: embed.audio === undefined ? undefined : {
+            contentType: embed.audio.content_type,
+            description: embed.audio.description,
+            proxyURL: embed.audio.proxy_url,
+            url: embed.audio.url,
+        },
         author: embed.author === undefined ? undefined : {
             name: embed.author.name,
             iconURL: embed.author.icon_url,
@@ -9,6 +17,7 @@ export function fromRaw(embed: Types.Channels.RawEmbed): Types.Channels.Embed {
             url: embed.author.url,
         },
         color: embed.color,
+        components: embed.components?.map(component => componentFromRaw(component)),
         description: embed.description,
         fields: embed.fields?.map(field => ({
             inline: field.inline,

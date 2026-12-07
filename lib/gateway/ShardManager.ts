@@ -3,6 +3,7 @@ import {
     AllIntents,
     AllNonPrivilegedIntents,
     type ApplicationFlags,
+    GatewayCapabilities,
     GATEWAY_VERSION,
     Intents,
     PrivilegedIntentMapping,
@@ -50,6 +51,7 @@ export default class ShardManager extends Collection<number, Shard> {
         this._connectTimeout = null;
         this.options = {
             autoReconnect: options.autoReconnect ?? true,
+            capabilities: typeof options.capabilities === "number" ? options.capabilities : 0,
             compress: options.compress ?? false,
             compressLibrary: options.compressLibrary ?? null,
             connectionProperties: {
@@ -155,6 +157,22 @@ export default class ShardManager extends Collection<number, Shard> {
             }
         } else {
             this.options.intents = AllNonPrivilegedIntents;
+        }
+
+        if (Array.isArray(options.capabilities)) {
+            let bitmask = 0;
+            for (const capability of options.capabilities) {
+                if (typeof capability === "number") {
+                    bitmask |= capability;
+                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+                } else if (GatewayCapabilities[capability]) {
+                    bitmask |= GatewayCapabilities[capability];
+                } else {
+                    client.emit("warn", `Unknown gateway capability: ${capability as string}`);
+                }
+            }
+
+            this.options.capabilities = bitmask;
         }
 
         if (this.options.getAllUsers && !(this.options.intents & Intents.GUILD_MEMBERS)) {
@@ -302,12 +320,12 @@ export default class ShardManager extends Collection<number, Shard> {
     spawn(id: number): void {
         let shard = this.get(id);
         if (!shard) {
-            shard = new Shard(id, this);
-            this.set(id, shard);
-            shard
+            const newShard = shard = new Shard(id, this);
+            this.set(id, newShard);
+            newShard
                 .on("ready", () => {
                     this.client.time.set("ready", Date.now());
-                    this.client.emit("shardReady", id);
+                    this.client.emit("shardReady", newShard);
                     if (this.client.ready) {
                         return;
                     }
@@ -322,7 +340,7 @@ export default class ShardManager extends Collection<number, Shard> {
                 })
                 .on("resume", () => {
                     this.client.time.set("resume", Date.now());
-                    this.client.emit("shardResume", id);
+                    this.client.emit("shardResume", newShard);
                     if (this.client.ready) {
                         return;
                     }
@@ -337,7 +355,7 @@ export default class ShardManager extends Collection<number, Shard> {
                 })
                 .on("disconnect", (error) => {
                     this.client.time.set("disconnect", Date.now());
-                    this.client.emit("shardDisconnect", error, id);
+                    this.client.emit("shardDisconnect", error, newShard);
                     for (const other of this.values()) {
                         if (other.ready) {
                             return;
@@ -349,7 +367,7 @@ export default class ShardManager extends Collection<number, Shard> {
                 })
                 .on("preReady", () => {
                     this.client.time.set("preReady", Date.now());
-                    this.client.emit("shardPreReady", id);
+                    this.client.emit("shardPreReady", newShard);
                 });
         }
 

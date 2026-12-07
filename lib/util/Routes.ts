@@ -2,17 +2,25 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/explicit-module-boundary-types */
 export const CDN_URL = "https://cdn.discordapp.com";
 
-const SAFE_CHARACTERS = new Set([":", "?", "@"]);
+const SAFE_CHARACTERS = new Set([":", "@"]);
+// fetch resolves these as path segments, including their encoded forms
+const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
+function encodeArg(arg: string): string {
+    if (DOT_SEGMENT.test(arg)) {
+        throw new TypeError(`Invalid route argument: "${arg}"`);
+    }
+
+    // existing percent escapes are kept so pre-encoded emoji aren't encoded twice
+    return arg.replaceAll(/%[\dA-Fa-f]{2}|[^]/gu, part => part.length === 3 || SAFE_CHARACTERS.has(part) ? part : encodeURIComponent(part));
+}
+
 function encode(strings: TemplateStringsArray, ...args: Array<string | number>): string {
     return strings.reduce((acc, str, i) => {
         acc += str;
 
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         if (args[i] !== undefined && args[i] !== null) {
-            acc += Array.from(
-                String(args[i]),
-                char => SAFE_CHARACTERS.has(char) ? char : (decodeURIComponent(char) === char ? encodeURIComponent(char) : char),
-            ).join("");
+            acc += encodeArg(String(args[i]));
         }
 
         return acc;
@@ -50,12 +58,14 @@ export const GUILD_CHANNELS = (guildID: string) => encode`/guilds/${guildID}/cha
 export const GUILD_ACTIVE_THREADS = (guildID: string) => encode`/guilds/${guildID}/threads/active`;
 export const GUILD_MEMBERS = (guildID: string) => encode`/guilds/${guildID}/members`;
 export const GUILD_MEMBER = (guildID: string, userID: string) => encode`/guilds/${guildID}/members/${userID}`;
+export const GUILD_MEMBER_PERMISSIONS = (guildID: string, userID: string) => encode`/guilds/${guildID}/permissions/member/${userID}`;
 export const GUILD_MESSAGES_SEARCH = (guildID: string) => encode`/guilds/${guildID}/messages/search`;
 export const GUILD_SEARCH_MEMBERS = (guildID: string) => encode`/guilds/${guildID}/members/search`;
 export const GUILD_MEMBERS_SEARCH = (guildID: string) => encode`/guilds/${guildID}/members-search`;
 export const GUILD_MEMBER_ROLE = (guildID: string, userID: string, roleID: string) => encode`/guilds/${guildID}/members/${userID}/roles/${roleID}`;
 export const GUILD_ROLES = (guildID: string) => encode`/guilds/${guildID}/roles`;
 export const GUILD_ROLE = (guildID: string, roleID: string) => encode`/guilds/${guildID}/roles/${roleID}`;
+export const GUILD_ROLE_PERMISSIONS = (guildID: string, roleID: string) => encode`/guilds/${guildID}/permissions/role/${roleID}`;
 export const GUILD_ROLE_MEMBER_COUNTS = (guildID: string) => encode`/guilds/${guildID}/roles/member-counts`;
 export const GUILD_PRUNE = (guildID: string) => encode`/guilds/${guildID}/prune`;
 export const GUILD_INVITES = (guildID: string) => encode`/guilds/${guildID}/invites`;
@@ -91,6 +101,8 @@ export const CHANNEL_MESSAGES = (channelID: string) => encode`/channels/${channe
 export const CHANNEL_MESSAGES_CROSSPOST = (channelID: string, messageID: string) => encode`/channels/${channelID}/messages/${messageID}/crosspost`;
 export const CHANNEL_MESSAGE_THREADS = (channelID: string, messageID: string) => encode`/channels/${channelID}/messages/${messageID}/threads`;
 export const CHANNEL_PERMISSION = (channelID: string, overwriteID: string) => encode`/channels/${channelID}/permissions/${overwriteID}`;
+export const CHANNEL_MEMBER_PERMISSIONS = (channelID: string, userID: string) => encode`/channels/${channelID}/permissions/member/${userID}`;
+export const CHANNEL_ROLE_PERMISSIONS = (channelID: string, roleID: string) => encode`/channels/${channelID}/permissions/role/${roleID}`;
 export const CHANNEL_PINNED_MESSAGE = (channelID: string, messageID: string) => encode`/channels/${channelID}/pins/${messageID}`;
 export const CHANNEL_PINS = (channelID: string) => encode`/channels/${channelID}/pins`;
 export const CHANNEL_PRIVATE_ARCHIVED_THREADS = (channelID: string) => encode`/channels/${channelID}/threads/archived/private`;
@@ -187,10 +199,13 @@ export const GATEWAY_BOT = "/gateway/bot";
 export const USER = (userID: string) => encode`/users/${userID}`;
 export const MESSAGE_LINK = (guildID: string, channelID: string, messageID: string) => encode`/channels/${guildID}/${channelID}/${messageID}`;
 export const STICKER_PACKS = "/sticker-packs";
-export const STICKER_PACK = (stickerPackID: string) => `/sticker-packs/${stickerPackID}`;
+export const STICKER_PACK = (stickerPackID: string) => encode`/sticker-packs/${stickerPackID}`;
 export const INVITE = (code: string) => encode`/invites/${code}`;
 export const INVITE_TARGET_USERS = (code: string) => encode`/invites/${code}/target-users`;
 export const INVITE_TARGET_USERS_JOB_STATUS = (code: string) => encode`/invites/${code}/target-users/job-status`;
+export const INVITE_TARGET_USER = (code: string, userID: string) => encode`/invites/${code}/target-users/${userID}`;
+export const INVITE_TARGET_USERS_BULK_ADD = (code: string) => encode`/invites/${code}/target-users/bulk-add`;
+export const INVITE_TARGET_USERS_BULK_DELETE = (code: string) => encode`/invites/${code}/target-users/bulk-delete`;
 export const SOUNDBOARD_DEFAULT_SOUNDS = "/soundboard-default-sounds";
 export const STAGE_INSTANCES = "/stage-instances";
 export const STAGE_INSTANCE = (channelID: string) => encode`/stage-instances/${channelID}`;

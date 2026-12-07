@@ -21,6 +21,8 @@ export default defineConfig(
             "jsdoc/no-types": "error",
             "jsdoc/tag-lines": "error",
             "import/extensions": "off",
+            // allows a separate @deprecated overload for a deprecated parameter
+            "@typescript-eslint/unified-signatures": ["error", { ignoreOverloadsWithDifferentJSDoc: true }],
             // bracket notation is used to access private/protected members of other classes
             "@typescript-eslint/dot-notation": [
                 "error",
@@ -33,6 +35,8 @@ export default defineConfig(
             "@typescript-eslint/no-deprecated": "off",
             // raw gateway values are compared against enums
             "@typescript-eslint/no-unsafe-enum-comparison": "off",
+            // flags casts like `null as Guild` and the user's undici Dispatcher passed to fetch
+            "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
             // flags type parameters that only exist to narrow the return type, e.g. Channel.from<TextChannel>()
             "@typescript-eslint/no-unnecessary-type-parameters": "off",
             // files are named after their class, e.g. DiscordHTTPError.ts
@@ -47,6 +51,29 @@ export default defineConfig(
                 },
             ],
             "@typescript-eslint/no-dynamic-delete": "off",
+        },
+    },
+    {
+        // every rest method links to the docs for its endpoint, validated by `pnpm test:doc-links`
+        files: ["lib/routes/*.ts", "lib/rest/OAuthHelper.ts"],
+        rules: {
+            "jsdoc/no-restricted-syntax": [
+                "error",
+                {
+                    contexts: [
+                        {
+                            comment: "JsdocBlock:not(:has(JsdocTag[tag=\"see\"])):not(:has(JsdocTag[tag=\"deprecated\"]))",
+                            context: "MethodDefinition[kind=\"method\"], TSDeclareMethod",
+                            message: "REST methods must link to their documentation with @see.",
+                        },
+                        {
+                            comment: "JsdocBlock:has(JsdocTag[tag=\"see\"]:not([name=/^\\[[^\\]]+\\]\\((?:https:\\/\\/discord\\.com\\/developers\\/docs\\/|https:\\/\\/docs\\.discord\\.food\\/)[^)\\s#]+#[^)\\s]+\\)$/]))",
+                            context: "MethodDefinition[kind=\"method\"], TSDeclareMethod",
+                            message: "@see must be a markdown link to discord.com/developers/docs or docs.discord.food with an anchor, e.g. [Get Channel](https://discord.com/developers/docs/resources/channel#get-channel).",
+                        },
+                    ],
+                },
+            ],
         },
     },
     {
