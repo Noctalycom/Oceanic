@@ -41,8 +41,9 @@ export default class PrivateChannel extends Channel {
     /**
      * Delete a message in this channel.
      * @param messageID The ID of the message to delete.
-     * @param reason The reason for deleting the message.
      */
+    deleteMessage(messageID: string): Promise<void>;
+    /** @deprecated Discord no longer supports audit log reasons for deleting messages. This will be removed in `1.17.0`. */
     deleteMessage(messageID: string, reason?: string): Promise<void>;
     /**
      * Remove a reaction from a message in this channel.

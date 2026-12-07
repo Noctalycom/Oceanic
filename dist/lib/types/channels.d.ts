@@ -406,7 +406,11 @@ export interface EmbedBase extends EmbedOptionsBase {
 }
 
 export interface RawEmbed extends EmbedBase {
+    /** The audio of the embed. Present on `audio` type embeds. */
+    audio?: RawEmbedAudio;
     author?: RawEmbedAuthor;
+    /** The components that make up the embed. Only present on `components` type embeds. */
+    components?: Array<RawContainerComponent>;
     fields?: Array<EmbedField>;
     /** The {@link Constants.EmbedFlags | Embed Flags} for the embed. */
     flags?: number;
@@ -418,7 +422,11 @@ export interface RawEmbed extends EmbedBase {
 }
 
 export interface Embed extends EmbedBase {
+    /** The audio of the embed. Present on `audio` type embeds. */
+    audio?: EmbedAudio;
     author?: EmbedAuthor;
+    /** The components that make up the embed. Only present on `components` type embeds. */
+    components?: Array<ContainerComponent>;
     fields?: Array<EmbedField>;
     /** The {@link Constants.EmbedFlags | Embed Flags} for the embed. */
     flags?: number;
@@ -429,7 +437,7 @@ export interface Embed extends EmbedBase {
     video?: EmbedVideo;
 }
 
-export type EmbedType = "rich" | "image" | "video" | "gifv" | "article" | "link" | "poll_result";
+export type EmbedType = "rich" | "image" | "video" | "audio" | "gifv" | "article" | "link" | "poll_result" | "components";
 
 export interface EmbedAuthorBase {
     name: string;
@@ -518,6 +526,22 @@ export interface RawEmbedVideo extends EmbedVideoBase {
 }
 
 export interface EmbedVideo extends EmbedVideoBase {
+    proxyURL?: string;
+}
+
+export interface EmbedAudioBase {
+    description?: string;
+    url?: string;
+}
+
+export interface RawEmbedAudio extends EmbedAudioBase {
+    content_type?: string;
+    proxy_url?: string;
+}
+
+export interface EmbedAudio extends EmbedAudioBase {
+    /** The [media type](https://en.wikipedia.org/wiki/Media_type) of the audio. */
+    contentType?: string;
     proxyURL?: string;
 }
 
@@ -1098,6 +1122,15 @@ export interface MessagePollOptions {
     question: PollQuestion;
 }
 
+export interface GetChannelPermissionsOptions {
+    /** Whether to apply implicit permission masking for a missing `VIEW_CHANNEL`, or `CONNECT` in voice and stage channels. Not applied when the member is a bot. Defaults to true. */
+    implicit?: boolean;
+}
+
+export interface RawPermissionsResponse {
+    permissions: string;
+}
+
 export interface GetPollAnswerUsersOptions {
     /** Get members after this member id. */
     after?: string;
@@ -1217,8 +1250,8 @@ export interface MessagePollResults {
     victorAnswerVotes: number;
 }
 
-export interface RawTextDisplayComponent extends Omit<TextDisplayComponent, "id"> {}
-export interface RawSeparatorComponent extends Omit<SeparatorComponent, "id"> {}
+export interface RawTextDisplayComponent extends TextDisplayComponent {}
+export interface RawSeparatorComponent extends SeparatorComponent {}
 
 export interface RawSectionComponent extends BaseComponent {
     accessory: RawThumbnailComponent | RawButtonComponent;
@@ -1288,7 +1321,7 @@ export type ToRawFromComponent<T extends Component>
                                                                                         : T extends CheckboxGroupComponent ? RawCheckboxGroupComponent
                                                                                             : never;
 
-export interface RawActionRowBase<T extends RawComponent> {
+export interface RawActionRowBase<T extends RawComponent> extends BaseComponent {
     components: Array<T>;
     type: ComponentTypes.ACTION_ROW;
 }
@@ -1440,7 +1473,7 @@ export interface PremiumButton extends Omit<ButtonBase, "label" | "emoji"> {
     style: ButtonStyles.PREMIUM;
 }
 
-export interface RawSelectMenuBase<T extends SelectMenuTypes> {
+export interface RawSelectMenuBase<T extends SelectMenuTypes> extends BaseComponent {
     custom_id: string;
     disabled?: boolean;
     max_values?: number;
@@ -1504,7 +1537,7 @@ export interface SelectOption {
     value: string;
 }
 
-export interface RawTextInput {
+export interface RawTextInput extends BaseComponent {
     custom_id: string;
     /** @deprecated */
     label?: string;
@@ -1532,20 +1565,40 @@ export interface TextInput extends BaseComponent {
 
 export interface RawUnfurledMediaItem {
     attachment_id?: string;
+    content_scan_metadata?: RawContentScanMetadata;
     content_type?: string;
-    height?: number;
+    flags?: number;
+    height?: number | null;
+    placeholder?: string;
+    placeholder_version?: number;
     proxy_url?: string;
     url: string;
-    width?: number;
+    width?: number | null;
+}
+
+export interface RawContentScanMetadata {
+    flags: number;
 }
 
 export interface UnfurledMediaItem {
     attachmentID?: string;
+    /** The results of Discord's content scanning, if the media has been scanned. This may be added later in a message update. */
+    contentScanMetadata?: ContentScanMetadata;
     contentType?: string;
-    height?: number;
+    /** The {@link Constants~UnfurledMediaItemFlags | Unfurled Media Item Flags} for this media. */
+    flags?: number;
+    height?: number | null;
+    /** A [thumbhash](https://evanw.github.io/thumbhash/) placeholder, if this is an image or video. */
+    placeholder?: string;
+    placeholderVersion?: number;
     proxyURL?: string;
     url: string;
-    width?: number;
+    width?: number | null;
+}
+
+export interface ContentScanMetadata {
+    /** The {@link Constants~ContentScanMetadataFlags | Content Scan Metadata Flags} for this media. */
+    flags: number;
 }
 
 export interface SectionComponent extends BaseComponent {
@@ -1566,7 +1619,7 @@ export interface ThumbnailComponent extends BaseComponent {
     type: ComponentTypes.THUMBNAIL;
 }
 
-export interface RawThumbnailComponent extends Omit<BaseComponent, "id"> {
+export interface RawThumbnailComponent extends BaseComponent {
     description?: string | null;
     media: RawUnfurledMediaItem;
     spoiler?: boolean;
@@ -1590,7 +1643,7 @@ export interface MediaGalleryComponent extends BaseComponent {
     type: ComponentTypes.MEDIA_GALLERY;
 }
 
-export interface RawMediaGalleryComponent extends Omit<BaseComponent, "id"> {
+export interface RawMediaGalleryComponent extends BaseComponent {
     items: Array<RawMediaGalleryItem>;
     type: ComponentTypes.MEDIA_GALLERY;
 }
@@ -1604,13 +1657,21 @@ export interface SeparatorComponent extends BaseComponent {
 export interface FileComponent extends BaseComponent {
     // The UnfurledMediaItem ONLY supports attachment://<filename> references
     file: UnfurledMediaItem;
+    /** Only present in responses. */
+    name?: string;
+    /** Only present in responses. */
+    size?: number;
     spoiler?: boolean;
     type: ComponentTypes.FILE;
 }
 
-export interface RawFileComponent extends Omit<BaseComponent, "id"> {
+export interface RawFileComponent extends BaseComponent {
     // The RawUnfurledMediaItem ONLY supports attachment://<filename> references
     file: RawUnfurledMediaItem;
+    /** Only present in responses. */
+    name?: string;
+    /** Only present in responses. */
+    size?: number;
     spoiler?: boolean;
     type: ComponentTypes.FILE;
 }
@@ -1622,7 +1683,7 @@ export interface ContainerComponent extends BaseComponent {
     type: ComponentTypes.CONTAINER;
 }
 
-export interface RawContainerComponent extends Omit<BaseComponent, "id"> {
+export interface RawContainerComponent extends BaseComponent {
     accent_color?: number;
     components: Array<RawMessageActionRow | RawTextDisplayComponent | RawSectionComponent | RawMediaGalleryComponent | RawSeparatorComponent | RawFileComponent>;
     spoiler?: boolean;
@@ -1636,7 +1697,7 @@ export interface ModalLabel extends BaseComponent {
     type: ComponentTypes.LABEL;
 }
 
-export interface RawModalLabel extends Omit<BaseComponent, "id"> {
+export interface RawModalLabel extends BaseComponent {
     component: RawModalLabelComponent;
     description?: string;
     label: string;

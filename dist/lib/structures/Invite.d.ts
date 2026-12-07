@@ -62,24 +62,50 @@ export default class Invite<CH extends Types.Invites.InviteChannel = Types.Invit
     get channel(): (CH extends Types.Channels.AnyInviteChannel ? CH : Types.Channels.PartialInviteChannel) | null;
     protected update(data: Partial<Types.Invites.RawInvite>): void;
     /**
+     * Add a target user to this invite. Requires being the inviter or having the `MANAGE_GUILD` permission.
+     * @param userID The ID of the user to add.
+     */
+    addTargetUser(userID: string): Promise<void>;
+    /**
+     * Add multiple target users to this invite. Requires being the inviter or having the `MANAGE_GUILD` permission.
+     * @param userIDs The IDs of the users to add. Max 1000.
+     */
+    bulkAddTargetUsers(userIDs: Array<string>): Promise<void>;
+    /**
+     * Remove multiple target users from this invite. Requires being the inviter or having the `MANAGE_GUILD` permission.
+     * @param userIDs The IDs of the users to remove. Max 1000.
+     */
+    bulkRemoveTargetUsers(userIDs: Array<string>): Promise<void>;
+    /**
      * Delete this invite.
      * @param reason The reason for deleting this invite.
      */
     deleteInvite(reason?: string): Promise<Invite<CH>>;
     /** Get the target users for this invite. Requires being the inviter or having the `MANAGE_GUILD` or `VIEW_AUDIT_LOG` permission. */
     getTargetUsers(): Promise<Array<string>>;
-    /** et the target users job status for this invite. Requires being the inviter or having the `MANAGE_GUILD` or `VIEW_AUDIT_LOG` permission. */
+    /** Get the target users job status for this invite. Requires being the inviter or having the `MANAGE_GUILD` or `VIEW_AUDIT_LOG` permission. */
     getTargetUsersJobStatus(): Promise<Types.Invites.InviteTargetUsersJobStatusResponse>;
     /** Whether this invite belongs to a cached channel. The only difference on using this method over a simple if statement is to easily update all the invite properties typing definitions based on the channel it belongs to. */
     inCachedChannel(): this is Invite<Types.Channels.AnyInviteChannel>;
     inCachedGuildChannel(): this is Invite<Types.Channels.AnyGuildInviteChannel>;
     inDMChannel(): this is Invite<Exclude<Types.Invites.DMInviteChannel, Types.Shared.Uncached>>;
+    /**
+     * Remove a target user from this invite. Requires being the inviter or having the `MANAGE_GUILD` permission.
+     * @param userID The ID of the user to remove.
+     */
+    removeTargetUser(userID: string): Promise<void>;
     toJSON(): Types.JSON.JSONInvite;
     /**
      * Update the target users for this invite. Requires being the inviter or having the `MANAGE_GUILD` permission.
      * @param users The IDs of the users to allow accepting the invite.
+     * @deprecated Use {@link Invite#updateTargetUsers | updateTargetUsers} instead. This will be removed in `1.17.0`.
      */
     updateInviteTargetUsers(users: Array<string>): Promise<null>;
+    /**
+     * Update the target users for this invite. Requires being the inviter or having the `MANAGE_GUILD` permission.
+     * @param users The IDs of the users to allow accepting the invite.
+     */
+    updateTargetUsers(users: Array<string>): Promise<null>;
 }
 export interface InviteWithoutCounts<CH extends Types.Invites.InviteChannel = Types.Invites.InviteChannel> extends Invite<CH> {
     approximateMemberCount: undefined;

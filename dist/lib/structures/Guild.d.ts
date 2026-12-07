@@ -375,8 +375,9 @@ export default class Guild extends Base {
     /**
      * Edit the positions of channels in this guild.
      * @param options The channels to move. Unedited channels do not need to be specified.
+     * @param reason The reason to be displayed in the audit log.
      */
-    editChannelPositions(options: Array<Types.Guilds.ModifyChannelPositionsEntry>): Promise<void>;
+    editChannelPositions(options: Array<Types.Guilds.ModifyChannelPositionsEntry>, reason?: string): Promise<void>;
     /**
      * Modify the current member in this guild.
      * @param options The options for editing the member.
@@ -465,7 +466,7 @@ export default class Guild extends Base {
      * Edit the widget of this guild.
      * @param options The options for editing the widget.
      */
-    editWidget(options: Types.Guilds.WidgetSettings): Promise<Types.Guilds.Widget>;
+    editWidget(options: Types.Guilds.WidgetSettings): Promise<Types.Guilds.WidgetSettings>;
     /**
      * Enable the `COMMUNITY` feature for this guild. Requires the **Administrator** permission.
      * @param reason The reason for enabling the feature.
@@ -487,12 +488,6 @@ export default class Guild extends Base {
      */
     enableRaidAlerts(reason?: string): Promise<Guild>;
     /**
-     * Request members from this guild.
-     * @param options The options for fetching the members.
-     * @deprecated Use {@link requestMembers}. This will be removed in `1.16.0`.
-     */
-    fetchMembers(options?: Types.Gateway.RequestGuildMembersOptions): Promise<Array<Member>>;
-    /**
      * Get the active threads in this guild.
      */
     getActiveThreads(): Promise<Types.Guilds.GetActiveThreadsResponse>;
@@ -511,12 +506,12 @@ export default class Guild extends Base {
      */
     getAutoModerationRules(): Promise<Array<AutoModerationRule>>;
     /**
-     * Get a ban in this guild.
+     * Get a ban in this guild. Requires the `BAN_MEMBERS` or `VIEW_AUDIT_LOG` permission.
      * @param userID The ID of the user to get the ban of.
      */
     getBan(userID: string): Promise<Types.Guilds.Ban>;
     /**
-     * Get the bans in this guild.
+     * Get the bans in this guild. Requires the `BAN_MEMBERS` or `VIEW_AUDIT_LOG` permission.
      * @param options The options for getting the bans.
      */
     getBans(options?: Types.Guilds.GetBansOptions): Promise<Array<Types.Guilds.Ban>>;
@@ -560,6 +555,11 @@ export default class Guild extends Base {
      */
     getMember(memberID: string): Promise<Member>;
     /**
+     * Get the computed permissions of a member in this guild, combining their roles with `@everyone`.
+     * @param userID The ID of the member.
+     */
+    getMemberPermissions(userID: string): Promise<Permission>;
+    /**
      * Get this guild's members. This requires the `GUILD_MEMBERS` intent.
      * @param options The options for getting the members.
      */
@@ -590,6 +590,11 @@ export default class Guild extends Base {
      * Get the member count of the roles in this guild. The result is a key-value map of role id to member count.
      */
     getRoleMemberCounts(): Promise<Record<string, number>>;
+    /**
+     * Get the combined permissions of a role and `@everyone` in this guild. Other roles and member-specific restrictions are not included.
+     * @param roleID The ID of the role.
+     */
+    getRolePermissions(roleID: string): Promise<Permission>;
     /**
      * Get the roles in this guild. Only use this if you need to. See the `roles` collection.
      */

@@ -58,8 +58,9 @@ export default class ThreadChannel<CH extends Types.Channels.AnyThreadChannel = 
     /**
      * Delete a message in this thread.
      * @param messageID The ID of the message to delete.
-     * @param reason The reason for deleting the message.
      */
+    deleteMessage(messageID: string): Promise<void>;
+    /** @deprecated Discord no longer supports audit log reasons for deleting messages. This will be removed in `1.17.0`. */
     deleteMessage(messageID: string, reason?: string): Promise<void>;
     /**
      * Bulk delete messages in this thread.

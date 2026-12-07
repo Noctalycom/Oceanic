@@ -14,6 +14,7 @@ export default class Users {
      * Edit the currently authenticated user.
      * @param options The options to edit with.
      * @caching This method **does not** cache its result.
+     * @see [Modify Current User](https://discord.com/developers/docs/resources/user#modify-current-user)
      */
     editSelf(options: Types.Users.EditSelfUserOptions): Promise<ExtendedUser>;
     /**
@@ -21,12 +22,14 @@ export default class Users {
      * @param userID the ID of the user
      * @caching This method **does** cache its result.
      * @caches {@link Client#users | Client#users}
+     * @see [Get User](https://discord.com/developers/docs/resources/user#get-user)
      */
     get(userID: string): Promise<User>;
     /**
      * Leave a guild.
      * @param guildID The ID of the guild to leave.
      * @caching This method **does not** cache its result.
+     * @see [Leave Guild](https://discord.com/developers/docs/resources/user#leave-guild)
      */
     leaveGuild(guildID: string): Promise<void>;
 }

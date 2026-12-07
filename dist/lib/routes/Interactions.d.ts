@@ -11,6 +11,7 @@ export default class Interactions {
      * @param interactionToken The token of the interaction.
      * @param options The options for creating the followup message.
      * @caching This method **does not** cache its result.
+     * @see [Create Followup Message](https://discord.com/developers/docs/interactions/receiving-and-responding#create-followup-message)
      */
     createFollowupMessage<T extends Types.Channels.AnyTextableChannel | Types.Shared.Uncached>(applicationID: string, interactionToken: string, options: Types.Interactions.InteractionContent): Promise<Message<T>>;
     /**
@@ -20,6 +21,7 @@ export default class Interactions {
      * @param options The options for creating the interaction response.
      * @param withResponse Whether to include the response in the result.
      * @caching This method **does not** cache its result.
+     * @see [Create Interaction Response](https://discord.com/developers/docs/interactions/receiving-and-responding#create-interaction-response)
      */
     createInteractionResponse(interactionID: string, interactionToken: string, options: Types.Interactions.InteractionResponse, withResponse?: false): Promise<null>;
     createInteractionResponse<CH extends Types.Channels.AnyInteractionChannel | Types.Shared.Uncached = Types.Channels.AnyInteractionChannel | Types.Shared.Uncached>(interactionID: string, interactionToken: string, options: Types.Interactions.InteractionResponse, withResponse: true): Promise<Types.Interactions.InteractionCallbackResponse<CH>>;
@@ -29,6 +31,7 @@ export default class Interactions {
      * @param interactionToken The token of the interaction.
      * @param messageID The ID of the message.
      * @caching This method **does not** cache its result.
+     * @see [Delete Followup Message](https://discord.com/developers/docs/interactions/receiving-and-responding#delete-followup-message)
      */
     deleteFollowupMessage(applicationID: string, interactionToken: string, messageID: string): Promise<void>;
     /**
@@ -36,6 +39,7 @@ export default class Interactions {
      * @param applicationID The ID of the application.
      * @param interactionToken The token of the interaction.
      * @caching This method **does not** cache its result.
+     * @see [Delete Original Interaction Response](https://discord.com/developers/docs/interactions/receiving-and-responding#delete-original-interaction-response)
      */
     deleteOriginalMessage(applicationID: string, interactionToken: string): Promise<void>;
     /**
@@ -45,6 +49,7 @@ export default class Interactions {
      * @param messageID The ID of the message.
      * @param options The options for editing the followup message.
      * @caching This method **does not** cache its result.
+     * @see [Edit Followup Message](https://discord.com/developers/docs/interactions/receiving-and-responding#edit-followup-message)
      */
     editFollowupMessage<T extends Types.Channels.AnyTextableChannel | Types.Shared.Uncached>(applicationID: string, interactionToken: string, messageID: string, options: Types.Interactions.EditInteractionContent): Promise<Message<T>>;
     /**
@@ -53,6 +58,7 @@ export default class Interactions {
      * @param interactionToken The token of the interaction.
      * @param options The options for editing the original message.
      * @caching This method **does not** cache its result.
+     * @see [Edit Original Interaction Response](https://discord.com/developers/docs/interactions/receiving-and-responding#edit-original-interaction-response)
      */
     editOriginalMessage<T extends Types.Channels.AnyTextableChannel | Types.Shared.Uncached>(applicationID: string, interactionToken: string, options: Types.Interactions.EditInteractionContent): Promise<Message<T>>;
     /**
@@ -61,6 +67,7 @@ export default class Interactions {
      * @param interactionToken The token of the interaction.
      * @param messageID The ID of the message.
      * @caching This method **does not** cache its result.
+     * @see [Get Followup Message](https://discord.com/developers/docs/interactions/receiving-and-responding#get-followup-message)
      */
     getFollowupMessage<T extends Types.Channels.AnyTextableChannel | Types.Shared.Uncached>(applicationID: string, interactionToken: string, messageID: string): Promise<Message<T>>;
     /**
@@ -68,6 +75,7 @@ export default class Interactions {
      * @param applicationID The ID of the application.
      * @param interactionToken The token of the interaction.
      * @caching This method **does not** cache its result.
+     * @see [Get Original Interaction Response](https://discord.com/developers/docs/interactions/receiving-and-responding#get-original-interaction-response)
      */
     getOriginalMessage<T extends Types.Channels.AnyTextableChannel | Types.Shared.Uncached>(applicationID: string, interactionToken: string): Promise<Message<T>>;
 }

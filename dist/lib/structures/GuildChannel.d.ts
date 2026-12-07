@@ -1,5 +1,6 @@
 import Channel from "./Channel";
 import type Guild from "./Guild";
+import type Permission from "./Permission";
 import type Client from "../Client";
 import type * as Types from "../types/namespaced";
 /** Represents a guild channel. */
@@ -16,6 +17,8 @@ export default class GuildChannel extends Channel {
     constructor(data: Types.Channels.RawGuildChannel, client: Client);
     /** The guild associated with this channel. This will throw an error if the guild is not cached. */
     get guild(): Guild;
+    /** If this channel's metadata has been obfuscated because the client can't view it. Requires the {@link Constants~GatewayCapabilities.CHANNEL_OBFUSCATION | CHANNEL_OBFUSCATION } capability. */
+    get isObfuscated(): boolean;
     /**
      * The parent of this channel, if applicable.
      *
@@ -31,5 +34,17 @@ export default class GuildChannel extends Channel {
      * @param options The options for editing the channel.
      */
     edit(options: Types.Channels.EditChannelOptionsMap[this["type"]]): Promise<this>;
+    /**
+     * Get the computed permissions of a member in this channel, including their roles and member-specific overwrites. Requires the `VIEW_CHANNEL` permission, and `CONNECT` for voice and stage channels.
+     * @param userID The ID of the member.
+     * @param options The options for getting the permissions.
+     */
+    getMemberPermissions(userID: string, options?: Types.Channels.GetChannelPermissionsOptions): Promise<Permission>;
+    /**
+     * Get the permissions granted by a role together with `@everyone` in this channel, applying their overwrites. Requires the `VIEW_CHANNEL` permission, and `CONNECT` for voice and stage channels.
+     * @param roleID The ID of the role.
+     * @param options The options for getting the permissions.
+     */
+    getRolePermissions(roleID: string, options?: Types.Channels.GetChannelPermissionsOptions): Promise<Permission>;
     toJSON(): Types.JSON.JSONGuildChannel;
 }

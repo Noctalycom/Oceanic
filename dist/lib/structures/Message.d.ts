@@ -74,8 +74,9 @@ export default class Message<T extends Types.Channels.AnyTextableChannel | Types
     crosspost(): Promise<Message<T>>;
     /**
      * Delete this message.
-     * @param reason The reason for deleting the message.
      */
+    delete(): Promise<void>;
+    /** @deprecated Discord no longer supports audit log reasons for deleting messages. This will be removed in `1.17.0`. */
     delete(reason?: string): Promise<void>;
     /**
      * Remove a reaction from this message.
