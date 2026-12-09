@@ -15,9 +15,9 @@ export default class Util {
     constructor(client: Client);
     static rawEmbeds(embeds: Types.Channels.RawEmbed): Types.Channels.Embed;
     static rawEmbeds(embeds: Array<Types.Channels.RawEmbed>): Array<Types.Channels.Embed>;
-    static rawMessageComponents(components: Types.Channels.RawMessageComponent): Types.Channels.MessageComponent;
+    static rawMessageComponents(components: Types.Channels.RawMessageComponent): Types.Channels.MessageComponent | null;
     static rawMessageComponents(components: Array<Types.Channels.RawMessageComponent>): Array<Types.Channels.MessageComponent>;
-    static rawModalComponents(components: Types.Channels.RawModalComponent): Types.Channels.ModalComponent;
+    static rawModalComponents(components: Types.Channels.RawModalComponent): Types.Channels.ModalComponent | null;
     static rawModalComponents(components: Array<Types.Channels.RawModalComponent>): Array<Types.Channels.ModalComponent>;
     /** @hidden intentionally not documented - this is an internal function */
     _arrayToCSV(data: Array<string>, header?: string): Buffer;
@@ -34,9 +34,11 @@ export default class Util {
     /** @hidden intended for internal use only */
     _isModuleInstalled(name: string): boolean;
     _setLimit(values?: Record<string, number> | number, defaultValue?: number): Record<string, number> | number;
+    /** @hidden intentionally not documented - this is an internal function */
+    _warn(message: string): void;
     componentsToParsed<T extends Types.Channels.AnyRawBaseComponent>(components: Array<T>): Array<Types.Channels.ToComponentFromRaw<T>>;
     componentsToRaw<T extends Types.Channels.MessageComponent | Types.Channels.ModalComponent>(components: Array<T>): Array<T extends Types.Channels.MessageComponent ? Types.Channels.RawMessageComponent : T extends Types.Channels.ModalComponent ? Types.Channels.RawModalComponent : never>;
-    componentToParsed<T extends Types.Channels.RawComponent>(component: T): Types.Channels.ToComponentFromRaw<T>;
+    componentToParsed<T extends Types.Channels.RawComponent>(component: T): Types.Channels.ToComponentFromRaw<T> | null;
     componentToRaw<T extends Types.Channels.Component>(component: T): Types.Channels.ToRawFromComponent<T>;
     convertApplicationEmoji(raw: Types.Applications.RawApplicationEmoji): Types.Applications.ApplicationEmoji;
     convertGuildEmoji(raw: Types.Guilds.RawGuildEmoji): Types.Guilds.GuildEmoji;

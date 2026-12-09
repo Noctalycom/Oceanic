@@ -1,6 +1,11 @@
 import Channel from "./Channel";
+import type AnnouncementChannel from "./AnnouncementChannel";
+import type CategoryChannel from "./CategoryChannel";
+import type ForumChannel from "./ForumChannel";
 import type Guild from "./Guild";
+import type MediaChannel from "./MediaChannel";
 import type Permission from "./Permission";
+import type TextChannel from "./TextChannel";
 import type Client from "../Client";
 import type * as Types from "../types/namespaced";
 /** Represents a guild channel. */
@@ -27,7 +32,7 @@ export default class GuildChannel extends Channel {
      * If the channel is a {@link TextChannel}, {@link VoiceChannel}, {@link AnnouncementChannel}, {@link ForumChannel}, or {@link MediaChannel}, this will be a {@link CategoryChannel}.
      * @returns If undefined, no attempt was made to resolve the parent channel. If null, the parent channel was attempted to be resolved but was not found in the client's cache.
      */
-    get parent(): Types.Channels.ParentChannelType<this> | null | undefined;
+    get parent(): TextChannel | AnnouncementChannel | ForumChannel | MediaChannel | CategoryChannel | null | undefined;
     protected update(data: Partial<Types.Channels.RawGuildChannel>): void;
     /**
      * Edit this channel.
