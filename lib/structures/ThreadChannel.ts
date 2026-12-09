@@ -6,8 +6,12 @@ import TypedCollection from "../util/TypedCollection";
 import GuildChannel from "./GuildChannel";
 import Message from "./Message";
 
+import type AnnouncementChannel from "./AnnouncementChannel";
+import type ForumChannel from "./ForumChannel";
+import type MediaChannel from "./MediaChannel";
 import type Member from "./Member";
 import type Permission from "./Permission";
+import type TextChannel from "./TextChannel";
 import type User from "./User";
 import type Client from "../Client";
 import type * as Types from "../types/namespaced";
@@ -63,6 +67,14 @@ export default class ThreadChannel<CH extends Types.Channels.AnyThreadChannel = 
     get messages(): TypedCollection<Types.Channels.RawMessage, Message<CH>> {
         this._messages ??= new TypedCollection(Message<CH>, this.client, this.client.util._getLimit("messages", this.id));
         return this._messages;
+    }
+
+    /**
+     * The parent of this thread, a {@link TextChannel}, {@link AnnouncementChannel}, {@link ForumChannel}, or {@link MediaChannel}.
+     * @returns If undefined, no attempt was made to resolve the parent channel. If null, the parent channel was attempted to be resolved but was not found in the client's cache.
+     */
+    override get parent(): TextChannel | AnnouncementChannel | ForumChannel | MediaChannel | null | undefined {
+        return super.parent as TextChannel | AnnouncementChannel | ForumChannel | MediaChannel | null | undefined;
     }
 
     protected override update(data: Partial<Types.Channels.RawThreadChannel>): void {
