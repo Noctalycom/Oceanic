@@ -29,6 +29,8 @@ export default class Util {
     _convertSound(sound: Buffer | string, name: string): string;
     /** @internal */
     _freeze<T>(obj: T, detail?: string): T;
+    /** @internal only plain objects & arrays are wrapped, proxying things like buffers breaks their methods */
+    _freezeDeep(obj: object, message: string, seen: WeakMap<object, object>, path?: string): object;
     /** @hidden intended for internal use only */
     _getLimit(name: Exclude<keyof Types.Client.CollectionLimitsOptions, "users">, id?: string): number;
     /** @hidden intended for internal use only */

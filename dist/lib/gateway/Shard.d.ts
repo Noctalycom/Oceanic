@@ -13,9 +13,9 @@ import type * as Types from "../types/namespaced";
 export default class Shard extends TypedEmitter<Types.Events.ShardEvents> {
     private _compressor;
     private _connectTimeout;
-    private _getAllUsersCount;
-    private _getAllUsersQueue;
+    private _getAllUsersRequests;
     private _guildCreateTimeout;
+    private _guildsReceived;
     private _heartbeatInterval;
     private _requestChannelInfoPromise;
     private _requestMembersPromise;
@@ -42,7 +42,10 @@ export default class Shard extends TypedEmitter<Types.Events.ShardEvents> {
     ws: WebSocket | null;
     constructor(id: number, manager: ShardManager);
     private get _token();
+    private _getAllUsersDone;
     private _ready;
+    private _requestGuildMembers;
+    private _requestMembersRateLimited;
     private _resume;
     private checkReady;
     private createGuild;
@@ -74,7 +77,7 @@ export default class Shard extends TypedEmitter<Types.Events.ShardEvents> {
      */
     requestChannelInfo(guildID: string, options: Types.Gateway.RequestChannelInfoOptions): Promise<Array<Types.Gateway.ChannelInfoWithChannel>>;
     /**
-     * Request the members of a guild.
+     * Request the members of a guild. Requesting all members is ratelimited by Discord to once per guild every 30 seconds, and rejects with a {@link Errors~RateLimitedError | RateLimitedError} if exceeded.
      * @param guildID The ID of the guild to request the members of.
      * @param options The options for requesting the members.
      */
@@ -87,7 +90,7 @@ export default class Shard extends TypedEmitter<Types.Events.ShardEvents> {
     requestSoundboardSounds(guildID: string, options?: Types.Gateway.RequestSoundboardSoundsOptions): Promise<Array<Soundboard>>;
     reset(): void;
     resume(): void;
-    send(op: GatewayOPCodes, data: unknown, priority?: boolean): void;
+    send(op: GatewayOPCodes, data: unknown, priority?: boolean, low?: boolean): void;
     toString(): string;
     /**
      * Update the voice state of this shard.

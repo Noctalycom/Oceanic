@@ -8,6 +8,7 @@ import type PrivateChannel from "./structures/PrivateChannel";
 /** @module Constants */
 import type PrivateThreadChannel from "./structures/PrivateThreadChannel";
 import type PublicThreadChannel from "./structures/PublicThreadChannel";
+import type ServerHubChannel from "./structures/ServerHubChannel";
 import type StageChannel from "./structures/StageChannel";
 import type TextChannel from "./structures/TextChannel";
 import type VoiceChannel from "./structures/VoiceChannel";
@@ -322,16 +323,18 @@ export declare enum ChannelTypes {
     /** A game lobby channel */
     LOBBY = 17,
     /** A private channel created by the social layer SDK */
-    EPHEMERAL_DM = 18
+    EPHEMERAL_DM = 18,
+    /** Undocumented. A hidden `server-hub` channel Discord has been adding to guilds since November 2026 */
+    GUILD_SERVER_HUB = 20
 }
 export declare const AnyChannelTypes: ChannelTypes[];
 export declare const NotImplementedChannelTypes: readonly [ChannelTypes.GUILD_STORE, ChannelTypes.GUILD_LFG, ChannelTypes.LFG_GROUP_DM, ChannelTypes.THREAD_ALPHA, ChannelTypes.GUILD_DIRECTORY, ChannelTypes.LOBBY, ChannelTypes.EPHEMERAL_DM];
-export declare const ImplementedChannelTypes: (ChannelTypes.GUILD_TEXT | ChannelTypes.DM | ChannelTypes.GUILD_VOICE | ChannelTypes.GROUP_DM | ChannelTypes.GUILD_CATEGORY | ChannelTypes.GUILD_ANNOUNCEMENT | ChannelTypes.ANNOUNCEMENT_THREAD | ChannelTypes.PUBLIC_THREAD | ChannelTypes.PRIVATE_THREAD | ChannelTypes.GUILD_STAGE_VOICE | ChannelTypes.GUILD_FORUM | ChannelTypes.GUILD_MEDIA)[];
-export declare const GuildChannelTypes: readonly [ChannelTypes.GUILD_TEXT, ChannelTypes.GUILD_VOICE, ChannelTypes.GUILD_CATEGORY, ChannelTypes.GUILD_ANNOUNCEMENT, ChannelTypes.ANNOUNCEMENT_THREAD, ChannelTypes.PUBLIC_THREAD, ChannelTypes.PRIVATE_THREAD, ChannelTypes.GUILD_STAGE_VOICE, ChannelTypes.GUILD_DIRECTORY, ChannelTypes.GUILD_FORUM, ChannelTypes.GUILD_MEDIA];
+export declare const ImplementedChannelTypes: (ChannelTypes.GUILD_TEXT | ChannelTypes.DM | ChannelTypes.GUILD_VOICE | ChannelTypes.GROUP_DM | ChannelTypes.GUILD_CATEGORY | ChannelTypes.GUILD_ANNOUNCEMENT | ChannelTypes.ANNOUNCEMENT_THREAD | ChannelTypes.PUBLIC_THREAD | ChannelTypes.PRIVATE_THREAD | ChannelTypes.GUILD_STAGE_VOICE | ChannelTypes.GUILD_FORUM | ChannelTypes.GUILD_MEDIA | ChannelTypes.GUILD_SERVER_HUB)[];
+export declare const GuildChannelTypes: readonly [ChannelTypes.GUILD_TEXT, ChannelTypes.GUILD_VOICE, ChannelTypes.GUILD_CATEGORY, ChannelTypes.GUILD_ANNOUNCEMENT, ChannelTypes.ANNOUNCEMENT_THREAD, ChannelTypes.PUBLIC_THREAD, ChannelTypes.PRIVATE_THREAD, ChannelTypes.GUILD_STAGE_VOICE, ChannelTypes.GUILD_DIRECTORY, ChannelTypes.GUILD_FORUM, ChannelTypes.GUILD_MEDIA, ChannelTypes.GUILD_SERVER_HUB];
 export declare const ThreadChannelTypes: readonly [ChannelTypes.ANNOUNCEMENT_THREAD, ChannelTypes.PUBLIC_THREAD, ChannelTypes.PRIVATE_THREAD];
-export declare const GuildChannelsWithoutThreadsTypes: (ChannelTypes.GUILD_TEXT | ChannelTypes.GUILD_VOICE | ChannelTypes.GUILD_CATEGORY | ChannelTypes.GUILD_ANNOUNCEMENT | ChannelTypes.GUILD_STAGE_VOICE | ChannelTypes.GUILD_DIRECTORY | ChannelTypes.GUILD_FORUM | ChannelTypes.GUILD_MEDIA)[];
+export declare const GuildChannelsWithoutThreadsTypes: (ChannelTypes.GUILD_TEXT | ChannelTypes.GUILD_VOICE | ChannelTypes.GUILD_CATEGORY | ChannelTypes.GUILD_ANNOUNCEMENT | ChannelTypes.GUILD_STAGE_VOICE | ChannelTypes.GUILD_DIRECTORY | ChannelTypes.GUILD_FORUM | ChannelTypes.GUILD_MEDIA | ChannelTypes.GUILD_SERVER_HUB)[];
 export declare const PrivateChannelTypes: readonly [ChannelTypes.DM, ChannelTypes.GROUP_DM];
-export declare const EditableChannelTypes: (ChannelTypes.GUILD_TEXT | ChannelTypes.GUILD_VOICE | ChannelTypes.GROUP_DM | ChannelTypes.GUILD_CATEGORY | ChannelTypes.GUILD_ANNOUNCEMENT | ChannelTypes.ANNOUNCEMENT_THREAD | ChannelTypes.PUBLIC_THREAD | ChannelTypes.PRIVATE_THREAD | ChannelTypes.GUILD_STAGE_VOICE | ChannelTypes.GUILD_FORUM | ChannelTypes.GUILD_MEDIA)[];
+export declare const EditableChannelTypes: (ChannelTypes.GUILD_TEXT | ChannelTypes.GUILD_VOICE | ChannelTypes.GROUP_DM | ChannelTypes.GUILD_CATEGORY | ChannelTypes.GUILD_ANNOUNCEMENT | ChannelTypes.ANNOUNCEMENT_THREAD | ChannelTypes.PUBLIC_THREAD | ChannelTypes.PRIVATE_THREAD | ChannelTypes.GUILD_STAGE_VOICE | ChannelTypes.GUILD_FORUM | ChannelTypes.GUILD_MEDIA | ChannelTypes.GUILD_SERVER_HUB)[];
 export declare const TextableChannelTypes: (ChannelTypes.GUILD_TEXT | ChannelTypes.DM | ChannelTypes.GUILD_VOICE | ChannelTypes.GUILD_ANNOUNCEMENT | ChannelTypes.ANNOUNCEMENT_THREAD | ChannelTypes.PUBLIC_THREAD | ChannelTypes.PRIVATE_THREAD | ChannelTypes.GUILD_STAGE_VOICE)[];
 export declare const TextableGuildChannelTypes: (ChannelTypes.GUILD_TEXT | ChannelTypes.GUILD_VOICE | ChannelTypes.GUILD_ANNOUNCEMENT | ChannelTypes.ANNOUNCEMENT_THREAD | ChannelTypes.PUBLIC_THREAD | ChannelTypes.PRIVATE_THREAD | ChannelTypes.GUILD_STAGE_VOICE)[];
 export declare const TextableChannelsWithoutThreadsTypes: (ChannelTypes.GUILD_TEXT | ChannelTypes.DM | ChannelTypes.GUILD_VOICE | ChannelTypes.GUILD_ANNOUNCEMENT | ChannelTypes.GUILD_STAGE_VOICE)[];
@@ -362,6 +365,7 @@ export interface ChannelTypeMap {
     [ChannelTypes.GUILD_MEDIA]: MediaChannel;
     [ChannelTypes.LOBBY]: never;
     [ChannelTypes.EPHEMERAL_DM]: never;
+    [ChannelTypes.GUILD_SERVER_HUB]: ServerHubChannel;
 }
 export interface RawChannelTypeMap {
     [ChannelTypes.GUILD_TEXT]: Types.Channels.RawTextChannel;
@@ -383,6 +387,7 @@ export interface RawChannelTypeMap {
     [ChannelTypes.GUILD_MEDIA]: Types.Channels.RawMediaChannel;
     [ChannelTypes.LOBBY]: never;
     [ChannelTypes.EPHEMERAL_DM]: never;
+    [ChannelTypes.GUILD_SERVER_HUB]: Types.Channels.RawServerHubChannel;
 }
 export interface JSONChannelTypeMap {
     [ChannelTypes.GUILD_TEXT]: Types.JSON.JSONTextChannel;
@@ -398,6 +403,7 @@ export interface JSONChannelTypeMap {
     [ChannelTypes.GUILD_DIRECTORY]: never;
     [ChannelTypes.GUILD_FORUM]: Types.JSON.JSONForumChannel;
     [ChannelTypes.GUILD_MEDIA]: Types.JSON.JSONMediaChannel;
+    [ChannelTypes.GUILD_SERVER_HUB]: Types.JSON.JSONServerHubChannel;
 }
 export declare enum OverwriteTypes {
     ROLE = 0,
@@ -661,18 +667,28 @@ export declare enum ComponentTypes {
     LABEL = 18,
     /** Component to upload one or more files */
     FILE_UPLOAD = 19,
+    /** A user's Checkpoint (yearly recap) card. Cannot be sent by applications. */
+    CHECKPOINT_CARD = 20,
     /** Single-choice set of radio options */
     RADIO_GROUP = 21,
     /** Multi-select group of checkboxes */
     CHECKBOX_GROUP = 22,
     /** Single checkbox for binary choice */
-    CHECKBOX = 23
+    CHECKBOX = 23,
+    /** Expandable groups of components */
+    COLLAPSIBLE = 24,
+    /** Button that opens a menu of actions */
+    OVERFLOW_MENU = 25,
+    /** An action inside an overflow menu */
+    MENU_ACTION_ITEM = 26,
+    /** Color selection input */
+    COLOR_PICKER = 28
 }
 export type SelectMenuNonResolvedTypes = ComponentTypes.STRING_SELECT;
 export type SelectMenuResolvedTypes = ComponentTypes.USER_SELECT | ComponentTypes.ROLE_SELECT | ComponentTypes.MENTIONABLE_SELECT | ComponentTypes.CHANNEL_SELECT;
 export type SelectMenuTypes = SelectMenuNonResolvedTypes | SelectMenuResolvedTypes;
-export type MessageComponentTypes = ComponentTypes.BUTTON | SelectMenuTypes;
-export type ModalComponentTypes = ComponentTypes.CHECKBOX | ComponentTypes.CHECKBOX_GROUP | ComponentTypes.RADIO_GROUP | ComponentTypes.TEXT_INPUT | SelectMenuTypes | ComponentTypes.FILE_UPLOAD;
+export type MessageComponentTypes = ComponentTypes.BUTTON | SelectMenuTypes | ComponentTypes.MENU_ACTION_ITEM;
+export type ModalComponentTypes = ComponentTypes.CHECKBOX | ComponentTypes.CHECKBOX_GROUP | ComponentTypes.RADIO_GROUP | ComponentTypes.TEXT_INPUT | SelectMenuTypes | ComponentTypes.FILE_UPLOAD | ComponentTypes.COLOR_PICKER;
 export declare enum ButtonStyles {
     /** The most important or recommended action in a group of options */
     PRIMARY = 1,
@@ -686,6 +702,23 @@ export declare enum ButtonStyles {
     LINK = 5,
     /** Purchase */
     PREMIUM = 6
+}
+export declare enum MenuActionItemStyles {
+    /** A standard action */
+    DEFAULT = 1,
+    /** An action with irreversible consequences */
+    DANGER = 2,
+    /** Navigates to a URL */
+    LINK = 3
+}
+export declare enum ThumbnailSizes {
+    /** Large, shrinks when there's less room */
+    LARGE_RESPONSIVE = 0,
+    LARGE = 1,
+    /** Medium, shrinks when there's less room */
+    MEDIUM_RESPONSIVE = 2,
+    MEDIUM = 3,
+    SMALL = 4
 }
 export declare enum TextInputStyles {
     /** Single-line input */
@@ -1791,6 +1824,194 @@ export declare enum SeparatorSpacingSize {
     SMALL = 1,
     /** 16px gap between elements, 32px with divider hidden */
     LARGE = 2
+}
+export declare enum CheckpointVersions {
+    V2025 = 0,
+    V2026 = 1
+}
+export declare enum CheckpointCardColorPalettes {
+    NONE = 0,
+    CYAN = 1,
+    PURPLE = 2,
+    PINK = 3,
+    GREEN = 4,
+    RED = 5,
+    YELLOW = 6
+}
+export declare enum CheckpointCharacterAuras {
+    NONE = 0,
+    BLAZE = 1,
+    BLOSSOM = 2,
+    PRISM = 3,
+    SHOCK = 4,
+    FATED = 5,
+    LUSTER = 6,
+    BUBBLES = 7,
+    SPOOKY = 8,
+    CURSED = 9,
+    MAGNETIC = 10,
+    RADIOACTIVE = 11,
+    ELEMENTAL = 12,
+    SHIMMER = 13,
+    WITCHY = 14
+}
+export declare enum CheckpointCharacterBases {
+    ICY = 1,
+    CRIMSON = 2,
+    CHROME = 3,
+    GALACTIC = 4,
+    FOREST = 5,
+    MIDNIGHT = 6,
+    GLACIER = 7,
+    ORANGE = 8,
+    PURPLE = 9,
+    RED = 10,
+    COBALT = 11,
+    X_RAY = 12,
+    LIQUID = 13,
+    BUTTER = 14,
+    IRIDESCENT = 15
+}
+export declare enum CheckpointCharacterFaces {
+    CHILL = 1,
+    CRY_BABY = 2,
+    BORED = 3,
+    LOCKED_IN = 4,
+    SMITTEN = 5,
+    CONFUSED = 6,
+    ANXIOUS = 7,
+    SPARKLY = 8,
+    RAGE = 9,
+    SUS = 10,
+    SPELLBOUND = 11,
+    CURSED = 12,
+    FREE_FALL = 13,
+    POSSESSED = 14,
+    AWKWARD = 15
+}
+export declare enum CheckpointCharacterHats {
+    NONE = 0,
+    CAP = 1,
+    ELVEN_HEADPIECE = 2,
+    HEADPHONES = 3,
+    TEDDY_BEANIE = 4,
+    PIERCINGS = 5,
+    HEADBAND = 6,
+    SUNGLASSES = 7,
+    BANANA_PEEL = 8,
+    LEAF = 9,
+    FIRE = 10,
+    HALO = 11,
+    BRAIN = 12,
+    TRAFFIC_CONE = 13,
+    CROWN = 14
+}
+export declare enum CheckpointCharacterOutfits {
+    NONE = 0,
+    BADDIE_DEFAULT = 1,
+    TRAVELER_DEFAULT = 2,
+    STREAMER_DEFAULT = 3,
+    CAMPER_DEFAULT = 4,
+    ATHLETE_DEFAULT = 5,
+    COWPOKE_DEFAULT = 6,
+    GOTH_DEFAULT = 7,
+    ASTRONAUT_DEFAULT = 8,
+    JESTER_DEFAULT = 9,
+    TRASH_CAN_DEFAULT = 10,
+    MAGE_DEFAULT = 11,
+    MECH_DEFAULT = 12,
+    KNIGHT_DEFAULT = 13,
+    MAGICAL_DEFAULT = 14,
+    BADDIE_MONOCHROME = 15,
+    BADDIE_VIOLET = 16,
+    BADDIE_PASTEL = 17,
+    BADDIE_SUNSET = 18,
+    TRAVELER_HAZE = 19,
+    TRAVELER_MOSS = 20,
+    TRAVELER_CHRONO = 21,
+    TRAVELER_UMBER = 22,
+    STREAMER_FLAMES = 23,
+    STREAMER_STRIPES = 24,
+    STREAMER_SMILEY = 25,
+    STREAMER_VINTAGE = 26,
+    CAMPER_PLAID = 27,
+    CAMPER_SWAMP = 28,
+    CAMPER_GLAMP = 29,
+    CAMPER_AMBER = 30,
+    ATHLETE_BLOCKED = 31,
+    ATHLETE_FADED = 32,
+    ATHLETE_CHECKERED = 33,
+    ATHLETE_LINED = 34,
+    COWPOKE_ONYX = 35,
+    COWPOKE_STEEL = 36,
+    COWPOKE_DENIM = 37,
+    COWPOKE_BLUSH = 38,
+    GOTH_SIREN = 39,
+    GOTH_SERPENT = 40,
+    GOTH_RAVEN = 41,
+    GOTH_VAMP = 42,
+    ASTRONAUT_STARDUST = 43,
+    ASTRONAUT_MARTIAN = 44,
+    ASTRONAUT_SOLAR = 45,
+    ASTRONAUT_COSMIC = 46,
+    JESTER_CONFETTI = 47,
+    JESTER_CARNIVAL = 48,
+    JESTER_SUNRISE = 49,
+    JESTER_NIGHTFALL = 50,
+    TRASH_CAN_BLACKOUT = 51,
+    TRASH_CAN_CAUTION = 52,
+    TRASH_CAN_BUBBLEGUM = 53,
+    TRASH_CAN_TOXIC = 54,
+    MAGE_SHADOW = 55,
+    MAGE_DUSK = 56,
+    MAGE_WILDWOOD = 57,
+    MAGE_WINTER = 58,
+    MECH_AERO = 59,
+    MECH_VIPER = 60,
+    MECH_ULTRAVIOLET = 61,
+    MECH_SANDSTORM = 62,
+    KNIGHT_IRON = 63,
+    KNIGHT_RUST = 64,
+    KNIGHT_PETAL = 65,
+    KNIGHT_GLACIER = 66,
+    MAGICAL_SAPPHIRE = 67,
+    MAGICAL_AMETHYST = 68,
+    MAGICAL_FROST = 69,
+    MAGICAL_CITRINE = 70
+}
+export declare enum CheckpointCharacterShoes {
+    NONE = 0,
+    SNEAKERS = 1,
+    SOCKS = 2,
+    WUMPUS_SLIPPERS = 3,
+    BIONIC = 4,
+    PLATFORMS = 5,
+    WESTERN_BOOTS = 6,
+    KITTY_PAWS = 7,
+    ROLLER_SKATES = 8,
+    SNOW_SHOES = 9,
+    ICARUS_SANDALS = 10,
+    CLOWN = 11,
+    FANCY_HEELS = 12,
+    BALLET = 13,
+    CYBER_STOMPERS = 14
+}
+export declare enum CheckpointCharacterWearables {
+    NONE = 0,
+    ANGEL_WINGS = 1,
+    STICKERS = 2,
+    TOTE = 3,
+    WIZARD_STAFF = 4,
+    SKATEBOARD = 5,
+    DRAGON_WINGS = 6,
+    TAKE_OUT_BAG = 7,
+    PIXEL_WRENCH = 8,
+    MECH_WINGS = 9,
+    SWORD = 10,
+    DEVIANT_TAIL = 11,
+    MAGICAL_STAFF = 12,
+    BUTTERFLY_WINGS = 13,
+    CAT_BACKPACK = 14
 }
 export declare enum DisplayNameFont {
     /** Bangers */

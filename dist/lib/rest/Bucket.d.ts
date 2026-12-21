@@ -28,6 +28,7 @@ export default class Bucket {
      * Add an item to the queue.
      * @param func The function to queue.
      * @param priority If true, the item will be added to the front of the queue.
+     * @param low If true, everything that isn't low will be added ahead of the item.
      */
-    queue(func: () => void, priority?: boolean): void;
+    queue(func: () => void, priority?: boolean, low?: boolean): void;
 }

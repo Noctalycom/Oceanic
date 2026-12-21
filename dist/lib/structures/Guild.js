@@ -1373,7 +1373,7 @@ class Guild extends Base_1.default {
         return this.shard.requestChannelInfo(this.id, options);
     }
     /**
-     * Request members from this guild.
+     * Request members from this guild. Requesting all members is ratelimited by Discord to once per guild every 30 seconds, and rejects with a {@link Errors~RateLimitedError | RateLimitedError} if exceeded.
      * @param options The options for fetching the members.
      */
     async requestMembers(options) {

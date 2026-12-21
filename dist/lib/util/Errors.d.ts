@@ -38,6 +38,10 @@ export declare class NotImplementedError extends Error {
 }
 export declare class FrozenModificationError extends Error {
     name: string;
+    /** The type of modification that was attempted. */
+    operation?: "set" | "delete" | "define";
+    /** The full path to the modified property, from the root of the frozen object. */
+    path?: string;
     property: string | symbol;
-    constructor(detail: string | undefined, prop: string | symbol);
+    constructor(detail: string | undefined, prop: string | symbol, operation?: "set" | "delete" | "define", path?: string, value?: unknown);
 }
