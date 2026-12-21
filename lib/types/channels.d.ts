@@ -5,6 +5,7 @@ import type {
     ChannelTypes,
     ComponentTypes,
     InteractionTypes,
+    MenuActionItemStyles,
     MessageActivityTypes,
     MessageTypes,
     OverwriteTypes,
@@ -13,6 +14,7 @@ import type {
     StickerFormatTypes,
     TextInputStyles,
     ThreadAutoArchiveDuration,
+    ThumbnailSizes,
     VideoQualityModes,
     ForumLayoutTypes,
     ChannelTypeMap,
@@ -38,6 +40,15 @@ import type {
     DMInviteChannelTypes,
     MessageReferenceType,
     FilterFileTypes,
+    CheckpointVersions,
+    CheckpointCardColorPalettes,
+    CheckpointCharacterAuras,
+    CheckpointCharacterBases,
+    CheckpointCharacterFaces,
+    CheckpointCharacterHats,
+    CheckpointCharacterOutfits,
+    CheckpointCharacterShoes,
+    CheckpointCharacterWearables,
 } from "../Constants";
 import type AnnouncementChannel from "../structures/AnnouncementChannel";
 import type AnnouncementThreadChannel from "../structures/AnnouncementThreadChannel";
@@ -116,6 +127,7 @@ export interface RawPrivateThreadChannel extends Omit<RawAnnouncementThreadChann
 export interface RawThreadOnlyChannel extends Omit<RawGuildChannel, "type">, Required<Pick<RawChannel, "position" | "topic" | "flags" | "permission_overwrites" | "rate_limit_per_user" | "nsfw" | "available_tags" | "default_reaction_emoji" | "last_message_id" | "default_sort_order" | "default_thread_rate_limit_per_user" | "default_auto_archive_duration" | "default_forum_layout">> { type: ThreadOnlyChannels }
 export interface RawForumChannel extends Omit<RawThreadOnlyChannel, "type"> { type: ChannelTypes.GUILD_FORUM }
 export interface RawMediaChannel extends Omit<RawThreadOnlyChannel, "type"> { type: ChannelTypes.GUILD_MEDIA }
+export interface RawServerHubChannel extends Omit<RawGuildChannel, "type">, Required<Pick<RawChannel, "permission_overwrites" | "position">> { type: ChannelTypes.GUILD_SERVER_HUB }
 
 export interface PartialChannel extends Pick<RawChannel, "id" | "name" | "type"> {}
 export interface RawInteractionResolvedChannel extends Omit<Required<Pick<RawChannel, "id" | "type">>, "name">, Pick<RawChannel, "name" | "permissions" | "app_permissions" | "last_message_id" | "last_pin_timestamp" | "nsfw" | "parent_id" | "guild_id" | "flags" | "rate_limit_per_user" | "topic" | "position" | "thread_metadata"> { name: string | null }
@@ -332,6 +344,7 @@ export interface EditChannelOptionsMap {
     [ChannelTypes.GUILD_DIRECTORY]: never;
     [ChannelTypes.GUILD_FORUM]: EditForumChannelOptions;
     [ChannelTypes.GUILD_MEDIA]: EditMediaChannelOptions;
+    [ChannelTypes.GUILD_SERVER_HUB]: EditAnyGuildChannelOptions;
 }
 /* eslint-enable @typescript-eslint/member-ordering */
 
@@ -1254,20 +1267,20 @@ export interface RawTextDisplayComponent extends TextDisplayComponent {}
 export interface RawSeparatorComponent extends SeparatorComponent {}
 
 export interface RawSectionComponent extends BaseComponent {
-    accessory: RawThumbnailComponent | RawButtonComponent;
+    accessory: RawThumbnailComponent | RawButtonComponent | RawOverflowMenuComponent;
     components: Array<RawTextDisplayComponent>;
     type: ComponentTypes.SECTION;
 }
 
 export type RawComponent = AnyRawMessageComponent | AnyRawModalComponent;
-export type AnyRawMessageComponent = RawMessageComponent | RawMessageActionRowComponent | RawThumbnailComponent;
+export type AnyRawMessageComponent = RawMessageComponent | RawMessageActionRowComponent | RawThumbnailComponent | RawMenuActionItemComponent;
 export type AnyRawModalComponent = RawModalComponent | RawModalActionRowComponent | RawModalLabelComponent;
 export type AnyRawBaseComponent = RawMessageComponent | RawModalComponent;
-export type RawMessageActionRowComponent = RawButtonComponent | RawSelectMenuComponent;
-export type RawMessageComponent = RawMessageActionRow | RawSectionComponent | RawTextDisplayComponent | RawMediaGalleryComponent | RawSeparatorComponent | RawFileComponent | RawContainerComponent;
+export type RawMessageActionRowComponent = RawButtonComponent | RawSelectMenuComponent | RawOverflowMenuComponent;
+export type RawMessageComponent = RawMessageActionRow | RawSectionComponent | RawTextDisplayComponent | RawMediaGalleryComponent | RawSeparatorComponent | RawFileComponent | RawContainerComponent | RawCheckpointCardComponent | RawCollapsibleComponent;
 /** @deprecated */
 export type RawModalActionRowComponent = RawTextInput;
-export type RawModalLabelComponent = RawCheckboxComponent | RawCheckboxGroupComponent | RawRadioGroupComponent | RawSelectMenuComponent | RawTextInput | RawModalFileUploadComponent;
+export type RawModalLabelComponent = RawCheckboxComponent | RawCheckboxGroupComponent | RawRadioGroupComponent | RawSelectMenuComponent | RawTextInput | RawModalFileUploadComponent | RawColorPickerComponent;
 export type RawModalComponent = RawModalActionRow | RawModalLabel | RawTextDisplayComponent;
 export type RawButtonComponent = RawTextButton | URLButton | RawPremiumButton;
 export type RawSelectMenuComponent = RawStringSelectMenu | RawUserSelectMenu | RawRoleSelectMenu | RawMentionableSelectMenu | RawChannelSelectMenu;
@@ -1295,7 +1308,13 @@ export type ToComponentFromRaw<T extends RawComponent>
                                                                                 : T extends RawRadioGroupComponent ? RadioGroupComponent
                                                                                     : T extends RawCheckboxComponent ? CheckboxComponent
                                                                                         : T extends RawCheckboxGroupComponent ? CheckboxGroupComponent
-                                                                                            : never;
+                                                                                            : T extends RawCheckpointCardComponent ? CheckpointCardComponent
+                                                                                                : T extends RawCollapsibleComponent ? CollapsibleComponent
+                                                                                                    : T extends RawOverflowMenuComponent ? OverflowMenuComponent
+                                                                                                        : T extends RawTextMenuActionItem ? TextMenuActionItem
+                                                                                                            : T extends URLMenuActionItem ? URLMenuActionItem
+                                                                                                                : T extends RawColorPickerComponent ? ColorPickerComponent
+                                                                                                                    : never;
 export type ToRawFromComponent<T extends Component>
     = T extends MessageActionRow ? RawMessageActionRow
         : T extends ModalActionRow ? RawModalActionRow
@@ -1319,7 +1338,13 @@ export type ToRawFromComponent<T extends Component>
                                                                                 : T extends RadioGroupComponent ? RawRadioGroupComponent
                                                                                     : T extends CheckboxComponent ? RawCheckboxComponent
                                                                                         : T extends CheckboxGroupComponent ? RawCheckboxGroupComponent
-                                                                                            : never;
+                                                                                            : T extends CheckpointCardComponent ? RawCheckpointCardComponent
+                                                                                                : T extends CollapsibleComponent ? RawCollapsibleComponent
+                                                                                                    : T extends OverflowMenuComponent ? RawOverflowMenuComponent
+                                                                                                        : T extends TextMenuActionItem ? RawTextMenuActionItem
+                                                                                                            : T extends URLMenuActionItem ? URLMenuActionItem
+                                                                                                                : T extends ColorPickerComponent ? RawColorPickerComponent
+                                                                                                                    : never;
 
 export interface RawActionRowBase<T extends RawComponent> extends BaseComponent {
     components: Array<T>;
@@ -1334,15 +1359,15 @@ export type ActionRowToRaw<T extends MessageActionRow | ModalActionRow>
         : T extends ModalActionRow ? RawModalActionRow : never;
 
 export type Component = AnyMessageComponent | AnyModalComponent;
-export type AnyMessageComponent = MessageComponent | MessageActionRowComponent | ThumbnailComponent;
+export type AnyMessageComponent = MessageComponent | MessageActionRowComponent | ThumbnailComponent | MenuActionItemComponent;
 export type AnyModalComponent = ModalComponent | ModalActionRowComponent | ModalLabelComponent;
 export type AnyBaseComponent = MessageComponent | ModalComponent;
-export type MessageActionRowComponent = ButtonComponent | SelectMenuComponent;
-export type MessageComponent = MessageActionRow | SectionComponent | TextDisplayComponent | MediaGalleryComponent | SeparatorComponent | FileComponent | ContainerComponent;
+export type MessageActionRowComponent = ButtonComponent | SelectMenuComponent | OverflowMenuComponent;
+export type MessageComponent = MessageActionRow | SectionComponent | TextDisplayComponent | MediaGalleryComponent | SeparatorComponent | FileComponent | ContainerComponent | CheckpointCardComponent | CollapsibleComponent;
 /** @deprecated */
 export type ModalActionRowComponent = TextInput;
 /** a child of a label component */
-export type ModalLabelComponent = CheckboxComponent | CheckboxGroupComponent | RadioGroupComponent | SelectMenuComponent | TextInput | ModalFileUploadComponent;
+export type ModalLabelComponent = CheckboxComponent | CheckboxGroupComponent | RadioGroupComponent | SelectMenuComponent | TextInput | ModalFileUploadComponent | ColorPickerComponent;
 export type ModalComponent = ModalActionRow | ModalLabel | TextDisplayComponent;
 export type ButtonComponent = TextButton | URLButton | PremiumButton;
 export type SelectMenuComponent = StringSelectMenu | UserSelectMenu | RoleSelectMenu | MentionableSelectMenu | ChannelSelectMenu;
@@ -1602,7 +1627,7 @@ export interface ContentScanMetadata {
 }
 
 export interface SectionComponent extends BaseComponent {
-    accessory: ThumbnailComponent | ButtonComponent;
+    accessory: ThumbnailComponent | ButtonComponent | OverflowMenuComponent;
     components: Array<TextDisplayComponent>;
     type: ComponentTypes.SECTION;
 }
@@ -1615,6 +1640,8 @@ export interface TextDisplayComponent extends BaseComponent {
 export interface ThumbnailComponent extends BaseComponent {
     description?: string | null;
     media: UnfurledMediaItem;
+    /** Defaults to {@link Constants~ThumbnailSizes.LARGE_RESPONSIVE | LARGE_RESPONSIVE}. */
+    size?: ThumbnailSizes;
     spoiler?: boolean;
     type: ComponentTypes.THUMBNAIL;
 }
@@ -1622,6 +1649,7 @@ export interface ThumbnailComponent extends BaseComponent {
 export interface RawThumbnailComponent extends BaseComponent {
     description?: string | null;
     media: RawUnfurledMediaItem;
+    size?: ThumbnailSizes;
     spoiler?: boolean;
     type: ComponentTypes.THUMBNAIL;
 }
@@ -1678,14 +1706,14 @@ export interface RawFileComponent extends BaseComponent {
 
 export interface ContainerComponent extends BaseComponent {
     accentColor?: number;
-    components: Array<MessageActionRow | TextDisplayComponent | SectionComponent | MediaGalleryComponent | SeparatorComponent | FileComponent>;
+    components: Array<MessageActionRow | TextDisplayComponent | SectionComponent | MediaGalleryComponent | SeparatorComponent | FileComponent | CollapsibleComponent>;
     spoiler?: boolean;
     type: ComponentTypes.CONTAINER;
 }
 
 export interface RawContainerComponent extends BaseComponent {
     accent_color?: number;
-    components: Array<RawMessageActionRow | RawTextDisplayComponent | RawSectionComponent | RawMediaGalleryComponent | RawSeparatorComponent | RawFileComponent>;
+    components: Array<RawMessageActionRow | RawTextDisplayComponent | RawSectionComponent | RawMediaGalleryComponent | RawSeparatorComponent | RawFileComponent | RawCollapsibleComponent>;
     spoiler?: boolean;
     type: ComponentTypes.CONTAINER;
 }
@@ -1722,6 +1750,226 @@ export interface RawModalFileUploadComponent extends BaseComponent {
     type: ComponentTypes.FILE_UPLOAD;
 }
 
+export type CollapsibleItemComponent = MessageActionRow | SectionComponent | TextDisplayComponent | MediaGalleryComponent | FileComponent | SeparatorComponent;
+export type RawCollapsibleItemComponent = RawMessageActionRow | RawSectionComponent | RawTextDisplayComponent | RawMediaGalleryComponent | RawFileComponent | RawSeparatorComponent;
+
+/** Expanding and collapsing items happens client side, no interaction is sent. */
+export interface CollapsibleComponent extends BaseComponent {
+    items: Array<CollapsibleItem>;
+    type: ComponentTypes.COLLAPSIBLE;
+}
+
+export interface RawCollapsibleComponent extends BaseComponent {
+    items: Array<RawCollapsibleItem>;
+    type: ComponentTypes.COLLAPSIBLE;
+}
+
+export interface CollapsibleItem {
+    components: Array<CollapsibleItemComponent>;
+    description?: string;
+    /** If this item is expanded when the message is first displayed. */
+    expanded?: boolean;
+    label: string;
+}
+
+export interface RawCollapsibleItem {
+    components: Array<RawCollapsibleItemComponent>;
+    description?: string;
+    expanded?: boolean;
+    label: string;
+}
+
+export interface OverflowMenuComponent extends BaseComponent {
+    /** At most 8 menu action items can be present across all groups. */
+    groups: Array<OverflowMenuGroup>;
+    type: ComponentTypes.OVERFLOW_MENU;
+}
+
+export interface RawOverflowMenuComponent extends BaseComponent {
+    groups: Array<RawOverflowMenuGroup>;
+    type: ComponentTypes.OVERFLOW_MENU;
+}
+
+export interface OverflowMenuGroup {
+    components: Array<MenuActionItemComponent>;
+    label?: string;
+}
+
+export interface RawOverflowMenuGroup {
+    components: Array<RawMenuActionItemComponent>;
+    label?: string;
+}
+
+export type MenuActionItemComponent = TextMenuActionItem | URLMenuActionItem;
+export type RawMenuActionItemComponent = RawTextMenuActionItem | URLMenuActionItem;
+
+export interface MenuActionItemBase extends BaseComponent {
+    description?: string;
+    disabled?: boolean;
+    emoji?: Types.Guilds.NullablePartialEmoji;
+    label: string;
+    /** Defaults to {@link Constants~MenuActionItemStyles.DEFAULT | DEFAULT}. */
+    style?: MenuActionItemStyles;
+    type: ComponentTypes.MENU_ACTION_ITEM;
+}
+
+export interface RawTextMenuActionItem extends MenuActionItemBase {
+    custom_id: string;
+    style?: MenuActionItemStyles.DEFAULT | MenuActionItemStyles.DANGER;
+}
+
+export interface TextMenuActionItem extends MenuActionItemBase {
+    customID: string;
+    style?: MenuActionItemStyles.DEFAULT | MenuActionItemStyles.DANGER;
+}
+
+export interface URLMenuActionItem extends MenuActionItemBase {
+    style: MenuActionItemStyles.LINK;
+    url: string;
+}
+
+export interface ColorPickerComponent extends BaseComponent {
+    customID: string;
+    /** The color selected when the modal opens, as an RGB integer. */
+    default?: number;
+    /** Defaults to `true`. */
+    required?: boolean;
+    type: ComponentTypes.COLOR_PICKER;
+}
+
+export interface RawColorPickerComponent extends BaseComponent {
+    custom_id: string;
+    default?: number;
+    required?: boolean;
+    type: ComponentTypes.COLOR_PICKER;
+}
+
+/** Only received in messages, applications cannot send this. */
+export interface CheckpointCardComponent extends BaseComponent {
+    checkpointData: CheckpointData;
+    type: ComponentTypes.CHECKPOINT_CARD;
+}
+
+export interface RawCheckpointCardComponent extends BaseComponent {
+    checkpoint_data: RawCheckpointData;
+    type: ComponentTypes.CHECKPOINT_CARD;
+}
+
+export type CheckpointData = Checkpoint2025Data | Checkpoint2026Data;
+export type RawCheckpointData = RawCheckpoint2025Data | RawCheckpoint2026Data;
+
+export interface CheckpointGuild {
+    guildIcon: string | null;
+    guildID: string;
+    guildName: string;
+}
+
+export interface RawCheckpointGuild {
+    guild_icon: string | null;
+    guild_id: string;
+    guild_name: string;
+}
+
+export interface CheckpointEmoji {
+    /** Not present for unicode emojis. */
+    emojiID?: string | null;
+    emojiName?: string | null;
+}
+
+export interface RawCheckpointEmoji {
+    /** Not present for unicode emojis. */
+    emoji_id?: string | null;
+    emoji_name?: string | null;
+}
+
+export interface CheckpointGame {
+    applicationID: string;
+    applicationImageID: string | null;
+    applicationName: string;
+}
+
+export interface RawCheckpointGame {
+    application_id: string;
+    application_image_id: string | null;
+    application_name: string;
+}
+
+export interface Checkpoint2025Data {
+    cardID: string;
+    numEmojisSent: number;
+    numMessagesSent: number;
+    powerLevel: number;
+    powerLevelPercentile: number;
+    topEmoji?: CheckpointEmoji;
+    topGame?: CheckpointGame;
+    topGuild?: CheckpointGuild;
+    totalVoiceMinutes: number;
+    version: CheckpointVersions.V2025;
+}
+
+export interface RawCheckpoint2025Data {
+    card_id: string;
+    num_emojis_sent: number;
+    num_messages_sent: number;
+    power_level: number;
+    power_level_percentile: number;
+    top_emoji?: RawCheckpointEmoji | null;
+    top_game?: RawCheckpointGame | null;
+    top_guild?: RawCheckpointGuild | null;
+    total_voice_minutes: number;
+    version: CheckpointVersions.V2025;
+}
+
+export interface CheckpointCharacter {
+    aura: CheckpointCharacterAuras;
+    base: CheckpointCharacterBases;
+    face: CheckpointCharacterFaces;
+    hat: CheckpointCharacterHats;
+    outfit: CheckpointCharacterOutfits;
+    shoes: CheckpointCharacterShoes;
+    wearable: CheckpointCharacterWearables;
+}
+
+export interface Checkpoint2026Stats {
+    numEmojisSent: number;
+    numMessagesSent: number;
+    powerLevel: number;
+    powerLevelPercentile: number;
+    topEmoji?: CheckpointEmoji;
+    topGame?: CheckpointGame;
+    topGuild?: CheckpointGuild;
+    topGuildNumDaysInteracted: number;
+    totalDaysPlayed: number;
+    totalVoiceMinutes: number;
+}
+
+export interface RawCheckpoint2026Stats {
+    num_emojis_sent: number;
+    num_messages_sent: number;
+    power_level: number;
+    power_level_percentile: number;
+    top_emoji?: RawCheckpointEmoji | null;
+    top_game?: RawCheckpointGame | null;
+    top_guild?: RawCheckpointGuild | null;
+    top_guild_num_days_interacted: number;
+    total_days_played: number;
+    total_voice_minutes: number;
+}
+
+export interface Checkpoint2026Data {
+    cardColorPalette: CheckpointCardColorPalettes;
+    character?: CheckpointCharacter;
+    stats?: Checkpoint2026Stats;
+    version: CheckpointVersions.V2026;
+}
+
+export interface RawCheckpoint2026Data {
+    card_color_palette?: CheckpointCardColorPalettes;
+    character?: CheckpointCharacter | null;
+    stats?: RawCheckpoint2026Stats | null;
+    version: CheckpointVersions.V2026;
+}
+
 export interface IconEmoji {
     id: string | null;
     name: string | null;
@@ -1752,9 +2000,14 @@ export interface MessageComponentTypeMap {
     [ComponentTypes.CONTAINER]: ContainerComponent;
     [ComponentTypes.LABEL]: ModalLabel;
     [ComponentTypes.FILE_UPLOAD]: ModalFileUploadComponent;
+    [ComponentTypes.CHECKPOINT_CARD]: CheckpointCardComponent;
     [ComponentTypes.RADIO_GROUP]: RadioGroupComponent;
     [ComponentTypes.CHECKBOX_GROUP]: CheckboxGroupComponent;
     [ComponentTypes.CHECKBOX]: CheckboxComponent;
+    [ComponentTypes.COLLAPSIBLE]: CollapsibleComponent;
+    [ComponentTypes.OVERFLOW_MENU]: OverflowMenuComponent;
+    [ComponentTypes.MENU_ACTION_ITEM]: MenuActionItemComponent;
+    [ComponentTypes.COLOR_PICKER]: ColorPickerComponent;
 }
 export interface RawMessageComponentTypeMap {
     [ComponentTypes.ACTION_ROW]: RawMessageActionRow;
@@ -1775,9 +2028,14 @@ export interface RawMessageComponentTypeMap {
     [ComponentTypes.CONTAINER]: RawContainerComponent;
     [ComponentTypes.LABEL]: RawModalLabel;
     [ComponentTypes.FILE_UPLOAD]: RawModalFileUploadComponent;
+    [ComponentTypes.CHECKPOINT_CARD]: RawCheckpointCardComponent;
     [ComponentTypes.RADIO_GROUP]: RawRadioGroupComponent;
     [ComponentTypes.CHECKBOX_GROUP]: RawCheckboxGroupComponent;
     [ComponentTypes.CHECKBOX]: RawCheckboxComponent;
+    [ComponentTypes.COLLAPSIBLE]: RawCollapsibleComponent;
+    [ComponentTypes.OVERFLOW_MENU]: RawOverflowMenuComponent;
+    [ComponentTypes.MENU_ACTION_ITEM]: RawMenuActionItemComponent;
+    [ComponentTypes.COLOR_PICKER]: RawColorPickerComponent;
 }
 
 /* eslint-enable @typescript-eslint/member-ordering */

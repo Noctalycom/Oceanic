@@ -1,4 +1,10 @@
-import { ButtonStyles, ComponentTypes } from "../../Constants";
+import {
+    ButtonStyles,
+    CheckpointCardColorPalettes,
+    CheckpointVersions,
+    ComponentTypes,
+    MenuActionItemStyles,
+} from "../../Constants";
 
 import type * as Types from "../../types/namespaced";
 
@@ -30,6 +36,118 @@ function unfurledMediaItemToRaw(media: Types.Channels.UnfurledMediaItem): Types.
         url: media.url,
         width: media.width,
     };
+}
+
+function checkpointGuildFromRaw(guild?: Types.Channels.RawCheckpointGuild | null): Types.Channels.CheckpointGuild | undefined {
+    if (!guild) return undefined;
+    return { guildIcon: guild.guild_icon, guildID: guild.guild_id, guildName: guild.guild_name };
+}
+
+function checkpointGuildToRaw(guild?: Types.Channels.CheckpointGuild): Types.Channels.RawCheckpointGuild | undefined {
+    if (!guild) return undefined;
+    return { guild_icon: guild.guildIcon, guild_id: guild.guildID, guild_name: guild.guildName };
+}
+
+function checkpointEmojiFromRaw(emoji?: Types.Channels.RawCheckpointEmoji | null): Types.Channels.CheckpointEmoji | undefined {
+    if (!emoji) return undefined;
+    return { emojiID: emoji.emoji_id, emojiName: emoji.emoji_name };
+}
+
+function checkpointEmojiToRaw(emoji?: Types.Channels.CheckpointEmoji): Types.Channels.RawCheckpointEmoji | undefined {
+    if (!emoji) return undefined;
+    return { emoji_id: emoji.emojiID, emoji_name: emoji.emojiName };
+}
+
+function checkpointGameFromRaw(game?: Types.Channels.RawCheckpointGame | null): Types.Channels.CheckpointGame | undefined {
+    if (!game) return undefined;
+    return { applicationID: game.application_id, applicationImageID: game.application_image_id, applicationName: game.application_name };
+}
+
+function checkpointGameToRaw(game?: Types.Channels.CheckpointGame): Types.Channels.RawCheckpointGame | undefined {
+    if (!game) return undefined;
+    return { application_id: game.applicationID, application_image_id: game.applicationImageID, application_name: game.applicationName };
+}
+
+function checkpointDataFromRaw(data: Types.Channels.RawCheckpointData, warn?: WarnFunction): Types.Channels.CheckpointData | null {
+    switch (data.version) {
+        case CheckpointVersions.V2025: {
+            return {
+                cardID: data.card_id,
+                numEmojisSent: data.num_emojis_sent,
+                numMessagesSent: data.num_messages_sent,
+                powerLevel: data.power_level,
+                powerLevelPercentile: data.power_level_percentile,
+                topEmoji: checkpointEmojiFromRaw(data.top_emoji),
+                topGame: checkpointGameFromRaw(data.top_game),
+                topGuild: checkpointGuildFromRaw(data.top_guild),
+                totalVoiceMinutes: data.total_voice_minutes,
+                version: data.version,
+            };
+        }
+        case CheckpointVersions.V2026: {
+            const stats = data.stats;
+            return {
+                cardColorPalette: data.card_color_palette ?? CheckpointCardColorPalettes.NONE,
+                character: data.character ?? undefined,
+                stats: stats ? {
+                    numEmojisSent: stats.num_emojis_sent,
+                    numMessagesSent: stats.num_messages_sent,
+                    powerLevel: stats.power_level,
+                    powerLevelPercentile: stats.power_level_percentile,
+                    topEmoji: checkpointEmojiFromRaw(stats.top_emoji),
+                    topGame: checkpointGameFromRaw(stats.top_game),
+                    topGuild: checkpointGuildFromRaw(stats.top_guild),
+                    topGuildNumDaysInteracted: stats.top_guild_num_days_interacted,
+                    totalDaysPlayed: stats.total_days_played,
+                    totalVoiceMinutes: stats.total_voice_minutes,
+                } : undefined,
+                version: data.version,
+            };
+        }
+        default: {
+            warn?.(`Unknown checkpoint card version ${(data as { version: number }).version}, ignoring it.`);
+            return null;
+        }
+    }
+}
+
+function checkpointDataToRaw(data: Types.Channels.CheckpointData): Types.Channels.RawCheckpointData {
+    switch (data.version) {
+        case CheckpointVersions.V2025: {
+            return {
+                card_id: data.cardID,
+                num_emojis_sent: data.numEmojisSent,
+                num_messages_sent: data.numMessagesSent,
+                power_level: data.powerLevel,
+                power_level_percentile: data.powerLevelPercentile,
+                top_emoji: checkpointEmojiToRaw(data.topEmoji),
+                top_game: checkpointGameToRaw(data.topGame),
+                top_guild: checkpointGuildToRaw(data.topGuild),
+                total_voice_minutes: data.totalVoiceMinutes,
+                version: data.version,
+            };
+        }
+        case CheckpointVersions.V2026: {
+            const stats = data.stats;
+            return {
+                card_color_palette: data.cardColorPalette,
+                character: data.character,
+                stats: stats ? {
+                    num_emojis_sent: stats.numEmojisSent,
+                    num_messages_sent: stats.numMessagesSent,
+                    power_level: stats.powerLevel,
+                    power_level_percentile: stats.powerLevelPercentile,
+                    top_emoji: checkpointEmojiToRaw(stats.topEmoji),
+                    top_game: checkpointGameToRaw(stats.topGame),
+                    top_guild: checkpointGuildToRaw(stats.topGuild),
+                    top_guild_num_days_interacted: stats.topGuildNumDaysInteracted,
+                    total_days_played: stats.totalDaysPlayed,
+                    total_voice_minutes: stats.totalVoiceMinutes,
+                } : undefined,
+                version: data.version,
+            };
+        }
+    }
 }
 
 export type WarnFunction = (message: string) => void;
@@ -139,6 +257,7 @@ const FROM_RAW: { [K in ComponentTypes]: (input: Types.Channels.RawMessageCompon
     [ComponentTypes.THUMBNAIL]: component => ({
         description: component.description,
         media: unfurledMediaItemFromRaw(component.media),
+        size: component.size,
         spoiler: component.spoiler,
         id: component.id,
         type: component.type,
@@ -204,6 +323,15 @@ const FROM_RAW: { [K in ComponentTypes]: (input: Types.Channels.RawMessageCompon
         required: component.required,
         type: component.type,
     }),
+    [ComponentTypes.CHECKPOINT_CARD]: (component, warn) => {
+        const checkpointData = checkpointDataFromRaw(component.checkpoint_data, warn);
+        if (checkpointData === null) return null;
+        return {
+            checkpointData,
+            id: component.id,
+            type: component.type,
+        };
+    },
     [ComponentTypes.RADIO_GROUP]: component => ({
         customID: component.custom_id,
         required: component.required,
@@ -232,6 +360,45 @@ const FROM_RAW: { [K in ComponentTypes]: (input: Types.Channels.RawMessageCompon
             label: o.label,
             value: o.value,
         })),
+        required: component.required,
+        id: component.id,
+        type: component.type,
+    }),
+    [ComponentTypes.COLLAPSIBLE]: (component, warn) => ({
+        items: component.items.map(i => ({
+            components: arrayFromRaw(i.components, warn),
+            description: i.description,
+            expanded: i.expanded,
+            label: i.label,
+        })),
+        id: component.id,
+        type: component.type,
+    }),
+    [ComponentTypes.OVERFLOW_MENU]: (component, warn) => ({
+        groups: component.groups.map(g => ({
+            components: arrayFromRaw(g.components, warn),
+            label: g.label,
+        })),
+        id: component.id,
+        type: component.type,
+    }),
+    [ComponentTypes.MENU_ACTION_ITEM]: (component) => {
+        if (component.style === MenuActionItemStyles.LINK) return component;
+
+        return {
+            customID: component.custom_id,
+            description: component.description,
+            disabled: component.disabled,
+            emoji: component.emoji,
+            label: component.label,
+            style: component.style,
+            id: component.id,
+            type: component.type,
+        };
+    },
+    [ComponentTypes.COLOR_PICKER]: component => ({
+        customID: component.custom_id,
+        default: component.default,
         required: component.required,
         id: component.id,
         type: component.type,
@@ -356,6 +523,7 @@ const TO_RAW: { [K in ComponentTypes]: (input: Types.Channels.MessageComponentTy
     [ComponentTypes.THUMBNAIL]: component => ({
         description: component.description,
         media: unfurledMediaItemToRaw(component.media),
+        size: component.size,
         spoiler: component.spoiler,
         id: component.id,
         type: component.type,
@@ -413,6 +581,11 @@ const TO_RAW: { [K in ComponentTypes]: (input: Types.Channels.MessageComponentTy
         required: component.required,
         type: component.type,
     }),
+    [ComponentTypes.CHECKPOINT_CARD]: component => ({
+        checkpoint_data: checkpointDataToRaw(component.checkpointData),
+        id: component.id,
+        type: component.type,
+    }),
     [ComponentTypes.RADIO_GROUP]: component => ({
         custom_id: component.customID,
         required: component.required,
@@ -441,6 +614,45 @@ const TO_RAW: { [K in ComponentTypes]: (input: Types.Channels.MessageComponentTy
             label: o.label,
             value: o.value,
         })),
+        required: component.required,
+        id: component.id,
+        type: component.type,
+    }),
+    [ComponentTypes.COLLAPSIBLE]: component => ({
+        items: component.items.map(i => ({
+            components: i.components.map(c => toRaw(c)),
+            description: i.description,
+            expanded: i.expanded,
+            label: i.label,
+        })),
+        id: component.id,
+        type: component.type,
+    }),
+    [ComponentTypes.OVERFLOW_MENU]: component => ({
+        groups: component.groups.map(g => ({
+            components: g.components.map(c => toRaw(c)),
+            label: g.label,
+        })),
+        id: component.id,
+        type: component.type,
+    }),
+    [ComponentTypes.MENU_ACTION_ITEM]: (component) => {
+        if (component.style === MenuActionItemStyles.LINK) return component;
+
+        return {
+            custom_id: component.customID,
+            description: component.description,
+            disabled: component.disabled,
+            emoji: component.emoji,
+            label: component.label,
+            style: component.style,
+            id: component.id,
+            type: component.type,
+        };
+    },
+    [ComponentTypes.COLOR_PICKER]: component => ({
+        custom_id: component.customID,
+        default: component.default,
         required: component.required,
         id: component.id,
         type: component.type,

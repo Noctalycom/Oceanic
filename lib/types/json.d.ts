@@ -254,7 +254,7 @@ export interface JSONComponentInteraction extends JSONInteraction {
     authorizingIntegrationOwners: Types.Interactions.AuthorizingIntegrationOwners;
     channelID: string;
     context?: InteractionContextTypes;
-    data: Types.Interactions.MessageComponentButtonInteractionData | Types.Interactions.MessageComponentSelectMenuInteractionData;
+    data: Types.Interactions.MessageComponentInteractionData;
     guildID?: string;
     guildLocale?: string;
     locale: string;
@@ -505,6 +505,11 @@ export interface JSONInviteRole extends JSONBase {
     permissions: JSONPermission;
     position: number;
     unicodeEmoji: string | null;
+}
+export interface JSONServerHubChannel extends JSONGuildChannel {
+    permissionOverwrites: Array<JSONPermissionOverwrite>;
+    position: number;
+    type: ChannelTypes.GUILD_SERVER_HUB;
 }
 export interface JSONMediaChannel extends JSONThreadOnlyChannel {
     type: ChannelTypes.GUILD_MEDIA;
