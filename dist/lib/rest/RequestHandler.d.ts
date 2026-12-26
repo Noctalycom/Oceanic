@@ -1,10 +1,6 @@
 import SequentialBucket from "./SequentialBucket";
 import type RESTManager from "./RESTManager";
 import type * as Types from "../types/namespaced";
-/**
- * Latency & ratelimit related things lovingly borrowed from eris
- * https://github.com/abalabahaha/eris/blob/dev/lib/rest/RequestHandler.js (eb403730855714eafa36c541dbe2cb84c9979158)
- */
 /** The primary means of communicating with Discord via rest. */
 export default class RequestHandler {
     private _manager;
@@ -16,6 +12,8 @@ export default class RequestHandler {
     constructor(manager: RESTManager, options?: Types.Client.RESTOptions);
     private getRoute;
     private globalUnblock;
+    /** Remove a token's bucket once it is unused and its ratelimit has reset. Tokens are short-lived, so their buckets would otherwise pile up. */
+    private removeBucket;
     /** same as `request`, but with `auth` always set to `true`. */
     authRequest<T = unknown>(options: Omit<Types.RequestHandler.RequestOptions, "auth">): Promise<T>;
     /**

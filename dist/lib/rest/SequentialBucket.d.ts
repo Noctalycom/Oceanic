@@ -15,6 +15,8 @@ export default class SequentialBucket {
     remaining: number;
     reset: number;
     constructor(limit: number, latencyRef: Types.RequestHandler.LatencyRef);
+    /** If nothing is queued or being sent. */
+    get idle(): boolean;
     private check;
     /**
      * Add an item to the queue.
