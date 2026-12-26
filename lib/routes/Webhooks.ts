@@ -65,7 +65,7 @@ export default class Webhooks {
     async deleteMessage(webhookID: string, token: string, messageID: string, options?: Types.Webhooks.DeleteWebhookMessageOptions): Promise<void> {
         const query = new QueryBuilder();
         query.setIfPresent("thread_id", options?.threadID);
-        await this._manager.authRequest<null>({
+        await this._manager.request<null>({
             method: "DELETE",
             path: Routes.WEBHOOK_MESSAGE(webhookID, token, messageID),
             query,
@@ -80,7 +80,7 @@ export default class Webhooks {
      * @see [Delete Webhook with Token](https://discord.com/developers/docs/resources/webhook#delete-webhook-with-token)
      */
     async deleteToken(webhookID: string, token: string): Promise<void> {
-        await this._manager.authRequest<null>({
+        await this._manager.request<null>({
             method: "DELETE",
             path: Routes.WEBHOOK(webhookID, token),
         });
@@ -124,7 +124,7 @@ export default class Webhooks {
         options = this._manager.client.util._freeze(options);
         const query = new QueryBuilder();
         query.setIfPresent("thread_id", options.threadID);
-        return this._manager.authRequest<Types.Channels.RawMessage>({
+        return this._manager.request<Types.Channels.RawMessage>({
             method: "PATCH",
             path: Routes.WEBHOOK_MESSAGE(webhookID, token, messageID),
             json: {
@@ -162,7 +162,7 @@ export default class Webhooks {
         if (options.avatar) {
             avatar = this._manager.client.util._convertImage(options.avatar, "avatar");
         }
-        return this._manager.authRequest<Types.Webhooks.RawWebhook>({
+        return this._manager.request<Types.Webhooks.RawWebhook>({
             method: "PATCH",
             path: Routes.WEBHOOK(webhookID, token),
             json: {
@@ -188,7 +188,7 @@ export default class Webhooks {
         query.setIfPresent("wait", options.wait);
         query.setIfPresent("with_components", options.withComponents);
         query.setIfPresent("thread_id", options.threadID);
-        return this._manager.authRequest<Types.Channels.RawMessage | null>({
+        return this._manager.request<Types.Channels.RawMessage | null>({
             method: "POST",
             path: Routes.WEBHOOK(webhookID, token),
             query,
@@ -231,7 +231,7 @@ export default class Webhooks {
         options = this._manager.client.util._freeze(options);
         const query = new QueryBuilder();
         query.setIfPresent("wait", options.wait);
-        return this._manager.authRequest<Types.Channels.RawMessage | null>({
+        return this._manager.request<Types.Channels.RawMessage | null>({
             method: "POST",
             path: Routes.WEBHOOK_PLATFORM(webhookID, token, "github"),
             query,
@@ -253,7 +253,7 @@ export default class Webhooks {
         options = this._manager.client.util._freeze(options);
         const query = new QueryBuilder();
         query.setIfPresent("wait", options.wait);
-        return this._manager.authRequest<Types.Channels.RawMessage | null>({
+        return this._manager.request<Types.Channels.RawMessage | null>({
             method: "POST",
             path: Routes.WEBHOOK_PLATFORM(webhookID, token, "slack"),
             query,
@@ -270,7 +270,8 @@ export default class Webhooks {
      * @see [Get Webhook with Token](https://discord.com/developers/docs/resources/webhook#get-webhook-with-token)
      */
     async get(webhookID: string, token?: string): Promise<Webhook> {
-        return this._manager.authRequest<Types.Webhooks.RawWebhook>({
+        return this._manager.request<Types.Webhooks.RawWebhook>({
+            auth: !token,
             method: "GET",
             path: Routes.WEBHOOK(webhookID, token),
         }).then(data => new Webhook(data, this._manager.client));
@@ -314,7 +315,7 @@ export default class Webhooks {
     async getMessage<T extends Types.Channels.AnyTextableChannel | Types.Shared.Uncached>(webhookID: string, token: string, messageID: string, threadID?: string): Promise<Message<T>> {
         const query = new QueryBuilder();
         query.setIfPresent("thread_id", threadID);
-        return this._manager.authRequest<Types.Channels.RawMessage>({
+        return this._manager.request<Types.Channels.RawMessage>({
             method: "GET",
             path: Routes.WEBHOOK_MESSAGE(webhookID, token, messageID),
             query,

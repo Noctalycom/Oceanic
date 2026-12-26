@@ -15,6 +15,11 @@ import type * as Types from "../types/namespaced";
  * https://github.com/abalabahaha/eris/blob/dev/lib/rest/RequestHandler.js (eb403730855714eafa36c541dbe2cb84c9979158)
  */
 
+/** Matches the paths authorized by an interaction or webhook token, capturing the token. */
+const TOKEN_PATH = /^\/(?:interactions|webhooks)\/\d+\/([^/]+)/;
+/** The longest a token's bucket is kept once unused, in milliseconds. */
+const MAX_IDLE_BUCKET_TIME = 60000;
+
 /** The primary means of communicating with Discord via rest. */
 export default class RequestHandler {
     private _manager: RESTManager;
@@ -83,6 +88,23 @@ export default class RequestHandler {
         }
     }
 
+    /** Remove a token's bucket once it is unused and its ratelimit has reset. Tokens are short-lived, so their buckets would otherwise pile up. */
+    private removeBucket(key: string, bucket: SequentialBucket): void {
+        const reset = bucket.reset;
+        const remove = (): void => {
+            // a later request that moved the reset removes the bucket itself
+            if (bucket.idle && bucket.reset === reset && this.ratelimits[key] === bucket) {
+                delete this.ratelimits[key];
+            }
+        };
+        const wait = reset - Date.now();
+        if (wait > 0) {
+            setTimeout(remove, Math.min(wait, MAX_IDLE_BUCKET_TIME)).unref();
+        } else {
+            remove();
+        }
+    }
+
     /** same as `request`, but with `auth` always set to `true`. */
     async authRequest<T = unknown>(options: Omit<Types.RequestHandler.RequestOptions, "auth">): Promise<T> {
         return this.request<T>({
@@ -106,12 +128,13 @@ export default class RequestHandler {
             options.path = `/${options.path}`;
         }
         const route = options.route ?? this.getRoute(options.path, options.method);
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-        if (!this.ratelimits[route]) {
-            this.ratelimits[route] = new SequentialBucket(1, this.latencyRef);
-        }
+        // Discord limits each interaction & webhook token on its own. In a shared bucket, answers to many simultaneous interactions
+        // are sent one by one, so most of them miss the 3 second deadline.
+        const token = TOKEN_PATH.exec(options.path)?.[1];
+        const key = token ? route.replace(":token", () => token) : route;
+        const bucket = this.ratelimits[key] ??= new SequentialBucket(1, this.latencyRef);
         let attempts = 0;
-        return new Promise<T>((resolve, reject) => {
+        const promise = new Promise<T>((resolve, reject) => {
             async function attempt(this: RequestHandler, cb: () => void): Promise<void> {
                 const headers: Record<string, string> = options.headers ?? {};
                 let timeout: NodeJS.Timeout | undefined;
@@ -220,10 +243,10 @@ export default class RequestHandler {
                         this.latencyRef.timeOffsets.push(timeOffset);
                     }
                     if (res.headers.has("x-ratelimit-limit")) {
-                        this.ratelimits[route].limit = Number(res.headers.get("x-ratelimit-limit"));
+                        bucket.limit = Number(res.headers.get("x-ratelimit-limit"));
                     }
-                    if (options.method !== "GET" && (!res.headers.has("x-ratelimit-remaining") || !res.headers.has("x-ratelimit-limit")) && this.ratelimits[route].limit !== 1) {
-                        this._manager.client.emit("debug", [`Missing ratelimit headers for SequentialBucket(${this.ratelimits[route].remaining}/${this.ratelimits[route].limit}) with non-default limit\n`,
+                    if (options.method !== "GET" && (!res.headers.has("x-ratelimit-remaining") || !res.headers.has("x-ratelimit-limit")) && bucket.limit !== 1) {
+                        this._manager.client.emit("debug", [`Missing ratelimit headers for SequentialBucket(${bucket.remaining}/${bucket.limit}) with non-default limit\n`,
                             `${res.status} ${res.headers.get("content-type") ?? "null"}: ${options.method} ${route} | ${res.headers.get("cf-ray") ?? "null"}\n`,
                             `content-type = ${res.headers.get("content-type") ?? "null"}\n`,
                             `x-ratelimit-remaining = ${res.headers.get("x-ratelimit-remaining") ?? "null"}\n`,
@@ -232,7 +255,7 @@ export default class RequestHandler {
                             `x-ratelimit-global = ${res.headers.get("x-ratelimit-global") ?? "null"}`].join("\n"));
                     }
 
-                    this.ratelimits[route].remaining = res.headers.has("x-ratelimit-remaining") ? Number(res.headers.get("x-ratelimit-remaining") ?? 0) : 1;
+                    bucket.remaining = res.headers.has("x-ratelimit-remaining") ? Number(res.headers.get("x-ratelimit-remaining") ?? 0) : 1;
                     const retryAfter = Number(res.headers.get("x-ratelimit-reset-after") ?? res.headers.get("retry-after") ?? 0) * 1000;
                     if (retryAfter >= 0) {
                         if (res.headers.has("x-ratelimit-global")) {
@@ -241,19 +264,19 @@ export default class RequestHandler {
                             setTimeout(this.globalUnblock.bind(this), retryAfter ?? 1);
                         } else {
                             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-                            this.ratelimits[route].reset = (retryAfter ?? 1) + now;
+                            bucket.reset = (retryAfter ?? 1) + now;
                         }
                     } else if (res.headers.has("x-ratelimit-reset")) {
                         let resetTime = Number(res.headers.get("x-ratelimit-reset")) * 1000;
                         if (route.endsWith("/reactions/:id") && (resetTime - headerNow) === 1000) {
                             resetTime = now + 250;
                         }
-                        this.ratelimits[route].reset = Math.max(resetTime - this.latencyRef.latency, now);
+                        bucket.reset = Math.max(resetTime - this.latencyRef.latency, now);
                     } else {
-                        this.ratelimits[route].reset = now;
+                        bucket.reset = now;
                     }
                     if (res.status !== 429) {
-                        this._manager.client.emit("debug", `${now} ${route} ${res.status}: ${latency}ms (${this.latencyRef.latency}ms avg) | ${this.ratelimits[route].remaining}/${this.ratelimits[route].limit} left | Reset ${this.ratelimits[route].reset} (${this.ratelimits[route].reset - now}ms left)`);
+                        this._manager.client.emit("debug", `${now} ${route} ${res.status}: ${latency}ms (${this.latencyRef.latency}ms avg) | ${bucket.remaining}/${bucket.limit} left | Reset ${bucket.reset} (${bucket.reset - now}ms left)`);
                     }
                     if (res.status > 300) {
                         if (res.status === 429) {
@@ -268,7 +291,7 @@ export default class RequestHandler {
                                 }
                             }
 
-                            this._manager.client.emit("debug", `${res.headers.has("x-ratelimit-global") ? "Global" : "Unexpected"} RateLimit: ${JSON.stringify(resBody)}\n${now} ${route} ${res.status}: ${latency}ms (${this.latencyRef.latency}ms avg) | ${this.ratelimits[route].remaining}/${this.ratelimits[route].limit} left | Reset ${delay} (${this.ratelimits[route].reset - now}ms left) | Scope ${res.headers.get("x-ratelimit-scope")!}`);
+                            this._manager.client.emit("debug", `${res.headers.has("x-ratelimit-global") ? "Global" : "Unexpected"} RateLimit: ${JSON.stringify(resBody)}\n${now} ${route} ${res.status}: ${latency}ms (${this.latencyRef.latency}ms avg) | ${bucket.remaining}/${bucket.limit} left | Reset ${delay} (${bucket.reset - now}ms left) | Scope ${res.headers.get("x-ratelimit-scope")!}`);
                             if (delay) {
                                 if (delay > this.options.maxRatelimitRetryWindow) {
                                     cb();
@@ -321,11 +344,12 @@ export default class RequestHandler {
             }
             if (this.globalBlock && options.auth) {
                 (options.priority ? this.readyQueue.unshift.bind(this.readyQueue) : this.readyQueue.push.bind(this.readyQueue))(() => {
-                    this.ratelimits[route].queue(attempt.bind(this), options.priority);
+                    bucket.queue(attempt.bind(this), options.priority);
                 });
             } else {
-                this.ratelimits[route].queue(attempt.bind(this), options.priority);
+                bucket.queue(attempt.bind(this), options.priority);
             }
         });
+        return token ? promise.finally(() => { this.removeBucket(key, bucket); }) : promise;
     }
 }

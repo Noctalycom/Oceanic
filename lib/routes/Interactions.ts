@@ -95,7 +95,7 @@ export default class Interactions {
         }
         const query = new QueryBuilder();
         if (withResponse) query.set("with_response", "true");
-        return this._manager.authRequest<Types.Interactions.RawInteractionCallbackResponse>({
+        return this._manager.request<Types.Interactions.RawInteractionCallbackResponse>({
             method: "POST",
             path: Routes.INTERACTION_CALLBACK(interactionID, interactionToken),
             route: "/interactions/:id/:token/callback",

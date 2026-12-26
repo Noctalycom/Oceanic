@@ -20,6 +20,11 @@ export default class SequentialBucket {
         this.last = this.reset = 0;
     }
 
+    /** If nothing is queued or being sent. */
+    get idle(): boolean {
+        return this._queue.length === 0 && !this.processing;
+    }
+
     private check(force = false): void {
         if (this._queue.length === 0) {
             if (this.processing) {
